@@ -1,0 +1,11 @@
+# Names under which gnomAD and phenotype values may appear, the most preferred first. Each name is looked up in
+# INFO and then among the annotation (CSQ or ANN) fields. The first one with a value is used. Names are case-sensitive.
+# After changing this file, run: variant-ui index --force
+
+gnomad_af = ["gnomADg_AF", "gnomADe_AF", "gnomAD_AF", "gnomADg", "gnomADe", "gnomad_AF", "AF_gnomad",
+             "gnomad_genome_AF", "gnomad_exome_AF"]
+
+# usually absent, as VEP reports it only from a custom gnomAD annotation
+gnomad_hom = ["gnomADg_nhomalt", "gnomADe_nhomalt", "gnomAD_nhomalt", "nhomalt", "gnomad_nhomalt"]
+
+phenotypes = ["CLNDN", "ClinVar_CLNDN", "clinvar_CLNDN", "CLINVAR_CLNDN", "clinvar_clndn"]

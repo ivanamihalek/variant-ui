@@ -4,7 +4,9 @@ version = "0.1.0"
 description = "Read-only teaching server for browsing VCF files"
 readme = "README.md"
 requires-python = "==3.12.*"
-dependencies = []
+dependencies = [
+    "cyvcf2>=0.35.1",
+]
 
 [project.scripts]
 variant-ui = "variant_ui.cli:main"

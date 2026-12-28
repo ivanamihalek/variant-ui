@@ -11,7 +11,7 @@ step's file. When a step is finished, set its status here to "done".
 | #  | Step file                        | Outcome                                                                     | Status  |
 |----|----------------------------------|-----------------------------------------------------------------------------|---------|
 | 1  | `01_dataset_catalog.md`          | Project skeleton, synthetic VCFs, discovery of the up-to-three files per set | done    |
-| 2  | `02_vcf_indexer.md`              | Command that turns each VCF into a read-only SQLite index                   | pending |
+| 2  | `02_vcf_indexer.md`              | Command that turns each VCF into a read-only SQLite index                   | done    |
 | 3  | `03_api_server.md`               | Read-only API: datasets, pages of rows, filters, sorting, variant details   | pending |
 | 4  | `04_ui_shell_and_table.md`       | Browser UI: dataset picker and smooth table of up to millions of rows       | pending |
 | 5  | `05_details_modes_guidance.md`   | Side panel, germline/somatic modes, filters, prioritize button, tooltips    | pending |

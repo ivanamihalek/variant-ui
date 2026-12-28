@@ -3,11 +3,15 @@
 import argparse
 import logging
 import sys
+from functools import partial
 from typing import List, Optional, Sequence
 
 from variant_ui.catalog import CatalogError, discover_datasets
 from variant_ui.config import Settings, load_settings
+from variant_ui.index_builder import BuildResult, IndexBuildError, build_index
 from variant_ui.models import FLAVOR_PREFERENCE, Dataset
+
+logger = logging.getLogger(__name__)
 
 LIST_COLUMNS = ("DATASET", "TITLE", "FILES", "PREFERRED", "BUILD", "ANALYSIS", "SAMPLES")
 MAX_SAMPLES_LISTED = 3
@@ -31,10 +35,50 @@ def format_table(datasets: Sequence[Dataset]) -> str:
     return "\n".join(lines)
 
 
-def list_command(settings: Settings) -> int:
+def list_command(settings: Settings, arguments: argparse.Namespace) -> int:
     datasets = discover_datasets(settings.vcf_dir)
     print(format_table(datasets) if datasets else f"No VCF files in {settings.vcf_dir}")
     return 0
+
+
+def _print_result(name: str, result: BuildResult) -> None:
+    if not result.is_built:
+        print(f"{name}: unchanged")
+        return
+    skipped = ", ".join(f"{count} {kind}" for kind, count in result.skipped.items())
+    print(f"{name}: {result.row_count} rows in {result.seconds:.2f} s, skipped: {skipped or 'none'}")
+    for example in result.malformed:
+        print(f"  malformed, {example}")
+    hidden = result.skipped.get("malformed", 0) - len(result.malformed)
+    if result.malformed and hidden > 0:
+        print(f"  and {hidden} more malformed")
+
+
+def index_command(settings: Settings, arguments: argparse.Namespace) -> int:
+    """Index all datasets, or the chosen one. A file that fails does not stop the others."""
+    datasets = discover_datasets(settings.vcf_dir)
+    if arguments.only is not None:
+        datasets = [dataset for dataset in datasets if dataset.base == arguments.only]
+        if not datasets:
+            message = f"there is no dataset '{arguments.only}' in {settings.vcf_dir}"
+            raise ValueError(message)
+    built = unchanged = failed = 0
+    report = partial(print, flush=True)
+    for dataset in datasets:
+        for file in dataset.files.values():
+            try:
+                result = build_index(dataset, file, settings.index_dir, settings.max_variant_length, arguments.force,
+                                     report)
+            except IndexBuildError as error:
+                failed += 1
+                message = f"{file.path.name}: not indexed: {error}"
+                logger.error(message)
+                continue
+            built += result.is_built
+            unchanged += not result.is_built
+            _print_result(file.path.name, result)
+    print(f"{built} indexed, {unchanged} unchanged, {failed} failed")
+    return 1 if failed else 0
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
@@ -43,10 +87,15 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     list_help = "list the datasets in the VCF directory (VARIANT_UI_VCF_DIR)"
     list_parser = commands.add_parser("list", help=list_help, description=list_help)
     list_parser.set_defaults(run=list_command)
+    index_help = "build the indexes that the server reads (in VARIANT_UI_INDEX_DIR)"
+    index_parser = commands.add_parser("index", help=index_help, description=index_help)
+    index_parser.add_argument("--force", action="store_true", help="also index files that have not changed")
+    index_parser.add_argument("--only", metavar="BASE", help="index only the dataset with this base name")
+    index_parser.set_defaults(run=index_command)
     arguments = parser.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(levelname)s: %(message)s", stream=sys.stderr)
     try:
-        return arguments.run(load_settings())
+        return arguments.run(load_settings(), arguments)
     except (CatalogError, ValueError) as error:
         message = f"variant-ui: {error}"
         print(message, file=sys.stderr)

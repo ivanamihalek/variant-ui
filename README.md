@@ -31,7 +31,11 @@ Requires [uv](https://docs.astral.sh/uv/).
 uv sync
 uv run python tests/synthetic.py data/vcf     # write synthetic example datasets
 uv run variant-ui list                        # list the datasets
+uv run variant-ui index                       # build the indexes that the server reads
 ```
+
+`index` skips files that have not changed. `--force` indexes them anyway, and `--only <base>` indexes a single dataset.
+Records that cannot be shown are counted by type, and malformed ones are listed with their line numbers.
 
 ## Settings
 

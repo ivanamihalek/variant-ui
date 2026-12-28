@@ -107,4 +107,28 @@ Run: `uv run pytest tests/test_normalize.py tests/test_annotations.py tests/test
 
 ## Departures from the plan
 
-_To be filled in on completion._
+**Changes and additions**
+- `src/variant_ui/vcf_feed.py` is new. cyvcf2 0.35.1 crashes the whole process on an empty line, or any record line without
+  a tab, and silently wraps positions over 32 bits. A separate process streams the file and replaces such lines, so they
+  are counted as malformed. Empty lines at the end are ignored. A truncated `.gz` file gives a clear error.
+- Malformed records are reported by line number, since cyvcf2 does not give the position of a record it cannot parse.
+  Only the first five are listed. They are counted in `skipped` as `malformed`.
+- `skipped` also counts `*` alleles (`spanning_deletion`) and reference-only ones (`reference`).
+- Genomic order is 1 to 22, X, Y, MT, then other contigs in header order, so files in the order 1, 10, 11 are sorted too.
+- An index is also rebuilt if the schema version, build, analysis, sample roles or size limit changed, not only the file.
+  A change of `field_map.toml` needs `--force`.
+- `sample.role` is NULL if the tumor cannot be told from the normal (see step 1).
+- `protein_accession` is the UniProt accession (`SWISSPROT`, else `TREMBL`), as step 5 links to UniProt. SnpEff has none.
+- `haplotype` refers to the allele of the row: `1|2` gives `1|0` and `0|1`. It is NULL for homozygous genotypes.
+- `ALLELE_NUM` is ignored if it exceeds the number of ALT alleles, which happens when records are split after annotation.
+- `meta` also has the size limit, source name, creation time and examples of malformed records.
+- `cli.py`, `README.md` and `pyproject.toml` (cyvcf2) were changed as well.
+
+**Limitations**
+- Allele depths need `AD` with one value per allele. Callers without it (Strelka, VarScan) give empty allele depths, and an
+  empty VAF unless `AF` is present.
+- gnomAD and phenotype fields missing from the header are not looked up.
+- htslib prints its own warnings for undeclared fields and malformed lines, in addition to our report.
+- Speed was measured on synthetic data with one annotation entry per allele only.
+
+**Failures to implement:** none.
