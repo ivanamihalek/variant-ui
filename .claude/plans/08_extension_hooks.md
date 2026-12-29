@@ -108,4 +108,28 @@ Run: `uv run pytest tests/test_gene_models.py tests/test_neighborhood.py tests/t
 
 ## Departures from the plan
 
-_To be filled in on completion._
+**Changes and additions**
+- New route `/api/datasets/{base}/{flavor}/variants/{id}/gene`. It goes by the variant and not by a gene name, so nothing but the id comes from
+  the request. Its ETag includes the gene models, so new ones are noticed at once. `API_VERSION` is 3.
+- The gene models are `genes.<build>.sqlite` in the index directory, with a schema version of their own. The index schema is unchanged.
+- `variant-ui genes` refuses a file whose header shows another build.
+- If the VCF file's transcript is not in the gene models, another one of the same gene is drawn, with a note.
+- "The dataset's other variants in that gene" are those between the ends of the drawn transcript, found by `region` and not by `gene`. The
+  region starts a little earlier, so that no deletion is missed. They are shown without the filters of the table, up to 5000.
+- `neighborhood` is a field of each call, as it is for one sample. The interface has no code for it yet.
+- New example dataset `gene_demo` with a GFF3 file in `tests/synthetic.py`, since the genes of the other examples are scattered at random.
+- The page has a list of the other variants as a table, for the keyboard and screen readers.
+- `Router` notes in the browser history from where a link was followed, so that "Back to the table" restores the table.
+- `extending.md` also has sections for the two other entries of `todo.md`, and for gene models. "Larger variants" in `todo.md` was split in two.
+- Renamed or moved for use in other modules: `file_identity` (`store.py`), `plain_contig` (now in `normalize.py`).
+
+**Checked with real annotation files** (not in the repository): MANE 1.5, Ensembl and RefSeq versions, and Ensembl GRCh37 release 87. The picture was
+looked at for TP53 and TTN (363 exons), with made-up variants.
+
+**Limitations**
+- RefSeq transcripts in a VCF file are not matched to their Ensembl partners in MANE.
+- In genes with hundreds of exons, most exon numbers do not fit into the picture. There is no zoom.
+- The full Ensembl file for GRCh38 was not tried, only its beginning. It has more transcripts than the one for GRCh37.
+- The sections of `extending.md` are designs; none of the extensions was tried out.
+
+**Failures to reproduce or implement:** none.

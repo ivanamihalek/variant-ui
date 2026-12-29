@@ -151,8 +151,69 @@ def write_dataset(directory: Path, base: str, flavors: Sequence[str] = tuple(SUF
                       seed) for flavor in flavors]
 
 
+# start and end of the exons, and of the part that codes for the protein, in the made-up gene models
+GeneSpec = Tuple[str, str, str, int, str, Sequence[Tuple[int, int]], Optional[Tuple[int, int]]]
+GENES: Tuple[GeneSpec, ...] = (
+    ("chr1", "FAKE51", "ENST00000000051", 2, "+", ((1000001, 1000300), (1002001, 1002150), (1010001, 1010120),
+                                                   (1025001, 1025800)), (1000201, 1025200)),
+    ("chr1", "FAKE52", "ENST00000000052", 3, "-", ((1100001, 1100500), (1103001, 1103100), (1108001, 1108200)),
+     (1100301, 1108090)),
+    ("chr2", "FAKE53", "ENST00000000053", 1, "+", ((500001, 500900),), None))
+# contig, position, REF, ALT, consequence, impact, gene, transcript as in the VCF file
+GENE_VARIANTS: Tuple[Tuple[str, int, str, str, str, str, str, str], ...] = (
+    ("chr1", 1000100, "G", "A", "5_prime_UTR_variant", "MODIFIER", "FAKE51", "ENST00000000051.2"),
+    ("chr1", 1000250, "C", "T", "missense_variant", "MODERATE", "FAKE51", "ENST00000000051.2"),
+    ("chr1", 1002077, "G", "A", "stop_gained", "HIGH", "FAKE51", "ENST00000000051.2"),
+    ("chr1", 1006000, "T", "TA", "intron_variant", "MODIFIER", "FAKE51", "ENST00000000051.2"),
+    ("chr1", 1010050, "A", "G", "synonymous_variant", "LOW", "FAKE51", "ENST00000000051.2"),
+    ("chr1", 1026800, "C", "G", "downstream_gene_variant", "MODIFIER", "FAKE51", "ENST00000000051.2"),
+    ("chr1", 1100400, "GAAC", "G", "inframe_deletion", "MODERATE", "FAKE52", "ENST00000000052.1"),
+    ("chr1", 1108050, "T", "C", "missense_variant", "MODERATE", "FAKE52", "ENST00000000052.1"),
+    ("chr2", 500450, "A", "C", "non_coding_transcript_exon_variant", "MODIFIER", "FAKE53", "ENST00000000053"),
+    ("chr2", 700000, "G", "T", "missense_variant", "MODERATE", "FAKE54", "ENST00000000054.1"))
+
+
+def write_gene_variants(path: Path) -> Path:
+    """An annotated file with variants in the genes of `write_gene_models`, and one in a gene that is not there."""
+    rng = random.Random(5)
+    with open(path, "w", encoding="utf-8") as handle:
+        handle.write(make_header(flavor="annotated"))
+        for contig, pos, ref, alt, consequence, impact, gene, transcript in GENE_VARIANTS:
+            call, depth = _make_call(rng, 1)
+            allele = alt if len(ref) == len(alt) else alt[1:] or "-"
+            info = f"DP={depth};CSQ={allele}|{consequence}|{impact}|{gene}|{transcript}|"
+            handle.write(_format_record(Record(contig, pos, ref, (alt,), rng.randint(30, 999), info, (call,)), info))
+    return path
+
+
+def write_gene_models(path: Path) -> Path:
+    """A GFF3 file for GRCh38 as written by Ensembl. The last gene has no coding region."""
+    lines = ["##gff-version 3", "##sequence-region   1 1 248956422", "#!genome-build GRCh38.p14"]
+
+    def add(contig: str, kind: str, start: int, end: int, strand: str, attributes: str) -> None:
+        lines.append(f"{contig.removeprefix('chr')}\tfake\t{kind}\t{start}\t{end}\t.\t{strand}\t.\t{attributes}")
+
+    for contig, symbol, accession, version, strand, exons, coding in GENES:
+        gene_id = accession.replace("ENST", "ENSG")
+        start, end = exons[0][0], exons[-1][1]
+        biotype = "protein_coding" if coding else "lncRNA"
+        add(contig, "gene" if coding else "ncRNA_gene", start, end, strand,
+            f"ID=gene:{gene_id};Name={symbol};biotype={biotype};gene_id={gene_id};version=1")
+        add(contig, "mRNA" if coding else "lnc_RNA", start, end, strand,
+            f"ID=transcript:{accession};Parent=gene:{gene_id};Name={symbol}-201;biotype={biotype};"
+            f"tag=basic,Ensembl_canonical,MANE_Select;transcript_id={accession};version={version}")
+        # Ensembl lists the exons in the direction of the gene
+        for exon_start, exon_end in exons if strand == "+" else reversed(exons):
+            add(contig, "exon", exon_start, exon_end, strand, f"Parent=transcript:{accession}")
+            if coding and exon_start <= coding[1] and exon_end >= coding[0]:
+                add(contig, "CDS", max(exon_start, coding[0]), min(exon_end, coding[1]), strand,
+                    f"ID=CDS:ENSP{accession[4:]};Parent=transcript:{accession}")
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return path
+
+
 def write_examples(directory: Path) -> None:
-    """Example datasets covering both builds and all analysis types."""
+    """Example datasets covering both builds and all analysis types, and gene models for one of them."""
     directory.mkdir(parents=True, exist_ok=True)
     write_dataset(directory, "germline.demo", samples=("CHILD", "MOTHER", "FATHER"), seed=1)
     write_dataset(directory, "germline_grch37", ("raw",), "GRCh37", "", seed=2)
@@ -160,6 +221,8 @@ def write_examples(directory: Path) -> None:
                   extra_lines=MUTECT_TUMOR_NORMAL, seed=3)
     write_dataset(directory, "tumor_only", ("annotated", "prioritized"), "GRCh37", samples=("PT2_T",),
                   extra_lines=MUTECT_TUMOR_ONLY, seed=4)
+    write_gene_variants(directory / "gene_demo.annotated.vcf")
+    write_gene_models(directory / "gene_demo.gff3")
     meta = 'title = "Tumor with matched normal"\ndescription = "Synthetic Mutect2-style calls"\n'
     (directory / "tumor_normal.meta.toml").write_text(meta, encoding="utf-8")
 

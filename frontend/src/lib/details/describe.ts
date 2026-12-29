@@ -53,6 +53,18 @@ export function summarize(variant: Record<string, Value>): string {
   return `${changeText(variant)} ${place}${gene}${effect}.`
 }
 
+const PROTEIN_CONSEQUENCES = ['missense_variant', 'stop_gained', 'stop_lost', 'start_lost', 'frameshift_variant',
+                              'protein_altering_variant', 'transcript_ablation']
+
+/** Whether the protein is predicted to differ, by the consequence, or by the change in the protein if there is none. */
+export function changesProtein({ consequence, protein_change: change }: Record<string, Value>): boolean {
+  if (typeof consequence === 'string') {
+    // conservative_inframe_deletion and others like it
+    return consequence.split('&').some((term) => PROTEIN_CONSEQUENCES.includes(term) || /inframe_(insertion|deletion)$/.test(term))
+  }
+  return typeof change === 'string' && !/=\)?$/.test(change)
+}
+
 /** From the genotype alone. The numbers refer to all alleles of the site. */
 export function zygosity(genotype: Value): string {
   if (typeof genotype !== 'string') return ''

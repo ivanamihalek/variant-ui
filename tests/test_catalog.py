@@ -167,9 +167,9 @@ def test_list_command(example_dir: Path, monkeypatch: pytest.MonkeyPatch, capsys
     monkeypatch.setenv("VARIANT_UI_VCF_DIR", str(example_dir))
     assert main(["list"]) == 0
     lines = capsys.readouterr().out.splitlines()
-    assert [line.split()[0] for line in lines] == ["DATASET", "germline.demo", "germline_grch37", "tumor_normal",
-                                                   "tumor_only"]
-    assert "somatic_tumor_normal" in lines[3] and "PT1_T (tumor)" in lines[3]
+    assert [line.split()[0] for line in lines] == ["DATASET", "gene_demo", "germline.demo", "germline_grch37",
+                                                   "tumor_normal", "tumor_only"]
+    assert "somatic_tumor_normal" in lines[4] and "PT1_T (tumor)" in lines[4]
 
 
 def test_list_command_missing_directory(tmp_path: Path, monkeypatch: pytest.MonkeyPatch,

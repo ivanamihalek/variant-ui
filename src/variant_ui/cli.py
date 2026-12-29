@@ -4,12 +4,14 @@ import argparse
 import logging
 import sys
 from functools import partial
+from pathlib import Path
 from typing import List, Optional, Sequence
 
 from variant_ui.catalog import CatalogError, discover_datasets
 from variant_ui.config import Settings, load_settings
+from variant_ui.gene_models import GeneModelError, build_gene_models
 from variant_ui.index_builder import BuildResult, IndexBuildError, build_index, index_path
-from variant_ui.models import FLAVOR_PREFERENCE, Dataset
+from variant_ui.models import FLAVOR_PREFERENCE, Dataset, GenomeBuild
 
 logger = logging.getLogger(__name__)
 
@@ -81,6 +83,13 @@ def index_command(settings: Settings, arguments: argparse.Namespace) -> int:
     return 1 if failed else 0
 
 
+def genes_command(settings: Settings, arguments: argparse.Namespace) -> int:
+    result = build_gene_models(arguments.file, GenomeBuild(arguments.build), settings.index_dir)
+    print(f"{result.path.name}: {result.gene_count} genes, {result.transcript_count} transcripts "
+          f"in {result.seconds:.2f} s")
+    return 0
+
+
 def serve_command(settings: Settings, arguments: argparse.Namespace) -> int:
     # imported here, so that the other commands do not wait for the web framework to load
     import uvicorn
@@ -114,6 +123,12 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     index_parser.add_argument("--force", action="store_true", help="also index files that have not changed")
     index_parser.add_argument("--only", metavar="BASE", help="index only the dataset with this base name")
     index_parser.set_defaults(run=index_command)
+    genes_help = "build the gene models for the gene page, from an annotation file that you have downloaded"
+    genes_parser = commands.add_parser("genes", help=genes_help, description=genes_help)
+    known_builds = [str(build) for build in GenomeBuild if build != GenomeBuild.UNKNOWN]
+    genes_parser.add_argument("--build", required=True, choices=known_builds, help="genome build of the file")
+    genes_parser.add_argument("file", type=Path, help="GFF3 file from MANE or Ensembl, may be compressed (.gz)")
+    genes_parser.set_defaults(run=genes_command)
     serve_help = "run the read-only server"
     serve_parser = commands.add_parser("serve", help=serve_help, description=serve_help)
     host_help = "address to listen on (default: %(default)s, reachable only from this computer)"
@@ -124,7 +139,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     logging.basicConfig(level=logging.INFO, format="%(levelname)s: %(message)s", stream=sys.stderr)
     try:
         return arguments.run(load_settings(), arguments)
-    except (CatalogError, ValueError) as error:
+    except (CatalogError, GeneModelError, ValueError) as error:
         message = f"variant-ui: {error}"
         print(message, file=sys.stderr)
         return 1

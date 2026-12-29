@@ -23,7 +23,7 @@ uv run variant-ui serve                       # run the server on http://127.0.0
 **For students**: the [user guide](docs/user/index.md), also under "Help" on every page of the program.
 
 **For instructors**
-- [Adding datasets](docs/dev/adding_datasets.md): file names, descriptions, indexing
+- [Adding datasets](docs/dev/adding_datasets.md): file names, descriptions, indexing, gene models
 - [Indexing notes](docs/admin/indexing_notes.md): why columns can be empty
 - [Large files and server load](docs/admin/large_files_and_load.md)
 
@@ -32,4 +32,5 @@ uv run variant-ui serve                       # run the server on http://127.0.0
 - [Architecture](docs/dev/architecture.md): how it works, and where to find what
 - [API](docs/dev/api.md) and [index schema](docs/dev/index_schema.md)
 - [Testing](docs/dev/testing.md)
+- [Extending](docs/dev/extending.md): where to attach planned features
 - [To do](docs/dev/todo.md)

@@ -79,6 +79,28 @@ Open the dataset in the browser:
   [indexing_notes.md](../admin/indexing_notes.md).
 - In somatic data, are tumor and normal the right way round?
 
+## Gene models for the gene page
+
+"Show where it falls in the gene" in the details of a variant leads to a picture of the exons. Their places are not in the VCF file. Add them
+once for each genome build. The program downloads nothing, so get the file yourself:
+
+| Build  | File                                                                                                            |
+|--------|-----------------------------------------------------------------------------------------------------------------|
+| GRCh38 | [MANE](https://ftp.ncbi.nlm.nih.gov/refseq/MANE/MANE_human/current/), `MANE.GRCh38.v*.ensembl_genomic.gff.gz`: one transcript for each protein-coding gene |
+| GRCh38 | [Ensembl](https://ftp.ensembl.org/pub/current_gff3/homo_sapiens/), `Homo_sapiens.GRCh38.*.chr.gff3.gz`: all genes and transcripts |
+| GRCh37 | [Ensembl](https://ftp.ensembl.org/pub/grch37/release-87/gff3/homo_sapiens/), `Homo_sapiens.GRCh37.87.chr.gff3.gz` |
+
+```bash
+uv run variant-ui genes --build GRCh38 MANE.GRCh38.v1.5.ensembl_genomic.gff.gz
+uv run variant-ui genes --build GRCh38 data/vcf/gene_demo.gff3      # or: only the made-up genes of the example gene_demo
+```
+
+- The result is `genes.<build>.sqlite` in the index directory. A second file for the same build replaces the first one. The server need not be
+  restarted, and the downloaded file is no longer needed.
+- Best is the source with which the VCF files were annotated. Files annotated with RefSeq transcripts (`NM_...`) need
+  `MANE.GRCh38.v*.refseq_genomic.gff.gz`.
+- MANE took 7.19 s and 11.30 MB, and Ensembl for GRCh37, with 192117 transcripts, 31.16 s and 62.20 MB.
+
 ## The states of an index
 
 The list of datasets shows a note for each file that is not `ready`. The names are those of the [API](api.md#apidatasets).

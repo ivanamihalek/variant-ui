@@ -352,5 +352,41 @@
     "term": "Matching variants",
     "short": "How many variants match all filters together.",
     "long": "The first search in a large file can take several seconds. The same search is fast afterwards, for everybody."
+  },
+  "exon": {
+    "id": "exon",
+    "term": "Exon",
+    "short": "A part of the gene that is kept in the finished RNA.",
+    "long": "Only exons can code for protein, but their first and last parts often do not. The exons are numbered in the direction in which the gene is read."
+  },
+  "intron": {
+    "id": "intron",
+    "term": "Intron",
+    "short": "A part of the gene that is cut out of the RNA.",
+    "long": "Introns are often much longer than exons. Most variants in them have no effect that is known, except for those close to an exon, where they can disturb the cutting."
+  },
+  "coding_region": {
+    "id": "coding_region",
+    "term": "Coding region",
+    "short": "The part of the exons that is translated into protein.",
+    "long": "It runs from the start signal to the stop signal. The parts of the exons before and after it are the untranslated regions, 5' and 3' UTR. A noncoding gene has no coding region."
+  },
+  "strand": {
+    "id": "strand",
+    "term": "Strand",
+    "short": "The direction in which the gene is read.",
+    "long": "DNA has two strands, read in opposite directions. A gene on the forward strand (+) is read in the direction of rising positions, and one on the reverse strand (-) against it, so its exon 1 has the highest positions."
+  },
+  "gene_scale": {
+    "id": "gene_scale",
+    "term": "Scale of the picture",
+    "short": "Introns are shortened, or everything is drawn at its real length.",
+    "long": "At true scale most exons are too thin to see, since introns make up most of a gene. With shortened introns, all introns are equally wide, and only lengths of exons can be compared."
+  },
+  "transcript_version": {
+    "id": "transcript_version",
+    "term": "Drawn transcript",
+    "short": "The transcript in the picture, and its version.",
+    "long": "The number after the dot is the version. It changes when the sequence of the transcript is revised, so in another version the exons may have other ends."
   }
 }

@@ -44,6 +44,8 @@ def main(port: str) -> int:
     os.environ.setdefault("VARIANT_UI_UI_DIR", str(ROOT / "frontend" / "dist"))
     if cli.main(["index"]) != 0:
         return 1
+    if cli.main(["genes", "--build", "GRCh38", str(vcf_dir / "gene_demo.gff3")]) != 0:
+        return 1
     # written after indexing, so it stays without an index
     write_dataset(vcf_dir, "not_indexed", ("raw",))
     return cli.main(["serve", "--port", port])

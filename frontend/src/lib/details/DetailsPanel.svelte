@@ -18,8 +18,10 @@
     onPhaseSet: (sample: string, contig: string, phaseSet: string) => void
     /** The ids are no longer those of the table. */
     onRebuilt: () => void
+    geneHref: (id: number) => string
+    onGene: (event: MouseEvent, id: number) => void
   }
-  let { api, file, id, samples, onClose, onPhaseSet, onRebuilt }: Props = $props()
+  let { api, file, id, samples, onClose, onPhaseSet, onRebuilt, geneHref, onGene }: Props = $props()
 
   /** So that holding down an arrow key does not send a request for every row. */
   const DELAY_MS = 120
@@ -120,6 +122,10 @@
         {@render item('protein_change', text(variant.protein_change))}
         {@render item('protein_accession', text(variant.protein_accession))}
       </dl>
+      {#if variant.gene !== null || variant.transcript !== null}
+        <p><a href={geneHref(Number(variant.id))} onclick={(event) => onGene(event, Number(variant.id))}>
+          Show where it falls in the gene</a></p>
+      {/if}
 
       <h3><Term id="consequence" /></h3>
       <dl>

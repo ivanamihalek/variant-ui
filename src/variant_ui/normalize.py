@@ -1,4 +1,4 @@
-"""Allele trimming, variant size and variant type. The only place where the size limit applies."""
+"""Allele trimming, variant size and variant type, and names of contigs. The only place where the size limit applies."""
 
 import re
 from dataclasses import dataclass
@@ -33,6 +33,12 @@ class AlleleClass:
     type: Optional[VariantType] = None
     size: int = 0
     skipped: Optional[SkipType] = None
+
+
+def plain_contig(name: str) -> str:
+    """The same for all spellings of a contig: without chr, in lower case, and m for the mitochondrion."""
+    plain = name.lower().removeprefix("chr")
+    return "m" if plain == "mt" else plain
 
 
 def trim(ref: str, alt: str) -> Tuple[str, str]:

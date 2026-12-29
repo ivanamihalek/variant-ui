@@ -15,6 +15,7 @@ uv sync
 uv run python tests/synthetic.py data/vcf     # write synthetic example datasets
 uv run variant-ui list                        # list the datasets
 uv run variant-ui index                       # build the indexes that the server reads
+uv run variant-ui genes --build GRCh38 data/vcf/gene_demo.gff3   # made-up genes for the gene page
 (cd frontend && npm ci && npm run build)      # build the user interface
 uv run variant-ui serve                       # run the server until Ctrl-C
 ```

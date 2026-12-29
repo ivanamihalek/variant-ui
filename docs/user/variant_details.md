@@ -21,6 +21,8 @@ The changes are written in HGVS notation:
 
 The numbers in this notation depend on the transcript, so name the transcript together with the change.
 
+"Show where it falls in the gene" opens a [picture of the gene](gene_view.md) with its exons and introns.
+
 ## Consequence and impact
 
 The **consequence** is what a program predicts from the position of the variant in the gene. The **impact** is a rough grading:

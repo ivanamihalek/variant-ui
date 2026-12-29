@@ -17,7 +17,7 @@ step's file. When a step is finished, set its status here to "done".
 | 5  | `05_ui_shell_and_table.md`       | Browser UI: dataset picker and smooth table of up to millions of rows       | done    |
 | 6  | `06_details_modes_guidance.md`   | Side panel, germline/somatic modes, filters, prioritize button, tooltips    | done    |
 | 7  | `07_documentation_and_help.md`   | User docs, viewable from any page in the UI; developer docs                 | done    |
-| 8  | `08_extension_hooks.md`          | Gene page and documented hooks for larger variants, neighborhood, structure | pending |
+| 8  | `08_extension_hooks.md`          | Gene page and documented hooks for larger variants, neighborhood, structure | done    |
 | 9  | `09_scale_and_deployment.md`     | Performance at WGS scale, browser tests, deployment with access control     | pending |
 
 ## Stack

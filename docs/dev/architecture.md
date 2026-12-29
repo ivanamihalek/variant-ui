@@ -20,6 +20,9 @@ Contracts: [api.md](api.md) between server and browser, [index_schema.md](index_
    records.
 4. The browser asks for blocks of rows, and draws only those that are visible.
 
+The gene page also needs the places of the exons. `variant-ui genes` reads them from an annotation file that the instructor has downloaded, and
+writes one small SQLite file per genome build, which the server looks things up in.
+
 ## Why pages are fast
 
 - **Work is done while indexing**, where it is done only once.
@@ -59,18 +62,23 @@ request. To sort a whole genome it would first have to download it. Both sides m
 | `sort_orders.py`                      | sort columns, and the stored orders; used by indexer and server              |
 | `store.py`                            | opening indexes, noticing new ones, reading rows                             |
 | `views.py`, `query_pool.py`           | filters and sorting, cache, limits; worker processes                         |
+| `gene_models.py`                      | building gene models from GFF3, and looking up a gene                        |
+| `neighborhood.py`                     | hook for depth and quality around a variant, empty for now                   |
 | `api.py`, `app.py`                    | routes and responses; errors, security headers, files of the interface      |
 
 | In `frontend/src/`                    | Responsibility                                                               |
 |---------------------------------------|------------------------------------------------------------------------------|
 | `App.svelte`, `lib/router.ts`         | header, panel, help drawer; the state of the page as a URL                   |
-| `pages/`                              | datasets, variants, help                                                     |
+| `pages/`                              | datasets, variants, gene, help                                               |
 | `lib/api.ts`                          | client of the API, which waits when the server is busy                       |
 | `lib/modes.ts`                        | columns and first filters for each type of analysis                          |
 | `lib/table/`                          | scrolling, fetching, columns, sorting                                        |
 | `lib/filters/`, `lib/details/`        | filter fields; side panel and links to databases                             |
+| `lib/gene/`                           | place of a variant in a transcript; picture of the gene                      |
 | `lib/guidance/`                       | tooltips and tour                                                            |
 | `lib/help/`                           | user guide: drawer, search, and which topic explains what                    |
+
+How to add to the program is described in [extending.md](extending.md).
 
 ## The user guide
 
@@ -87,7 +95,7 @@ build, so the guide works offline and needs no route on the server. The browser 
 ## Security
 
 - Only GET and HEAD are answered. Nothing is uploaded, and the server writes no files.
-- The records of VCF files are parsed only by the indexer.
+- The records of VCF files are parsed only by the indexer, and GFF3 files only by `variant-ui genes`.
 - Paths are never made from a request: names are looked up among the files found in the directory.
 - Values in SQL are always bound. Unknown parameters are refused.
 - The Content-Security-Policy allows only files of the server itself, and no inline scripts or styles.

@@ -21,13 +21,25 @@ export interface VariantsRoute {
   variant: number | null
 }
 
-export type Route = { page: 'datasets' } | { page: 'unknown' } | ({ page: 'help' } & HelpPlace) | VariantsRoute
+export interface GeneRoute {
+  page: 'gene'
+  dataset: string
+  flavor: Flavor
+  /** id of the variant */
+  variant: number
+}
+
+export type Route = { page: 'datasets' } | { page: 'unknown' } | ({ page: 'help' } & HelpPlace) | VariantsRoute | GeneRoute
 
 const FLAVORS: readonly string[] = ['raw', 'annotated', 'prioritized'] satisfies Flavor[]
 
 function positiveInteger(text: string | null): number | null {
   const value = text !== null && /^\d+$/.test(text) ? Number(text) : 0
   return Number.isSafeInteger(value) && value > 0 ? value : null
+}
+
+function parseFlavor(text: string | null): Flavor | null {
+  return text !== null && FLAVORS.includes(text) ? (text as Flavor) : null
 }
 
 /** Values that make no sense are ignored. */
@@ -37,22 +49,27 @@ export function parseRoute(url: URL): Route {
   if (place) return { page: 'help', ...place }
   const query = url.searchParams
   const dataset = query.get('dataset')
+  const flavor = parseFlavor(query.get('flavor'))
+  const variant = positiveInteger(query.get('variant'))
+  if (url.pathname === '/gene' && dataset && flavor && variant) return { page: 'gene', dataset, flavor, variant }
   if (url.pathname !== '/variants' || !dataset) return { page: 'unknown' }
-  const flavor = query.get('flavor')
   return {
     page: 'variants',
     dataset,
-    flavor: flavor !== null && FLAVORS.includes(flavor) ? (flavor as Flavor) : null,
+    flavor,
     sort: parseSort(query.get('sort'), query.get('descending')),
     filters: parseFilters(query),
     sample: query.get('sample') || null,
     row: (positiveInteger(query.get('row')) ?? 1) - 1,
-    variant: positiveInteger(query.get('variant')),
+    variant,
   }
 }
 
 export function formatRoute(route: Route): string {
   if (route.page === 'help') return formatPlace(route)
+  if (route.page === 'gene') {
+    return `/gene?${new URLSearchParams({ dataset: route.dataset, flavor: route.flavor, variant: String(route.variant) })}`
+  }
   if (route.page !== 'variants') return '/'
   const query = new URLSearchParams({ dataset: route.dataset })
   if (route.flavor) query.set('flavor', route.flavor)
@@ -81,14 +98,21 @@ export class Router {
     return parseRoute(new URL(window.location.href))
   }
 
+  /** The page of this program from which a link led to the current one, as it was then. */
+  get origin(): Route | null {
+    const from: unknown = window.history.state?.from
+    return typeof from === 'string' ? parseRoute(new URL(from, window.location.href)) : null
+  }
+
   go(route: Route): void {
-    window.history.pushState(null, '', formatRoute(route))
+    const state = { from: `${window.location.pathname}${window.location.search}` }
+    window.history.pushState(state, '', formatRoute(route))
     this.onNavigate(route)
   }
 
   /** Note a change of the current page in the URL, without a new entry in the history. */
   update(route: Route): void {
-    window.history.replaceState(null, '', formatRoute(route))
+    window.history.replaceState(window.history.state, '', formatRoute(route))
   }
 
   /** For `onclick` of a link. Clicks that open a new tab are left to the browser. */

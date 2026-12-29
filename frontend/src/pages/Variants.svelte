@@ -12,7 +12,7 @@
   import { tip } from '../lib/guidance/tip.svelte'
   import { columnsWithData, defaultFilters, modeColumns, MODES, selectableSamples } from '../lib/modes'
   import PrioritizeButton from '../lib/PrioritizeButton.svelte'
-  import type { Router, VariantsRoute } from '../lib/router'
+  import { formatRoute, type GeneRoute, type Router, type VariantsRoute } from '../lib/router'
   import { chooseColumns } from '../lib/table/columns'
   import type { RowRange } from '../lib/table/scroll'
   import { nextSort, type SortColumn } from '../lib/table/sorting'
@@ -207,6 +207,17 @@
     showFiltered({ ...NO_FILTERS, region: contig, phase_set: phaseSet }, phaseSample)
   }
 
+  function geneRoute(id: number): GeneRoute {
+    return { page: 'gene', dataset: initial.dataset, flavor: details!.flavor, variant: id }
+  }
+
+  function onGene(event: MouseEvent, id: number): void {
+    // the way back leads to this address, so it must not wait for the timer
+    clearTimeout(urlTimer)
+    router.update(current)
+    router.follow(event, geneRoute(id))
+  }
+
   /** The id that the selected variant has in another file, which numbers them differently. */
   async function findIn(flavor: Flavor, id: number): Promise<number | null> {
     const options = { signal: request.signal }
@@ -273,7 +284,8 @@
 
 {#snippet panel()}
   {#if details && selectedId !== null}
-    <DetailsPanel {api} file={details} id={selectedId} {samples} onClose={onClosePanel} {onPhaseSet} {onRebuilt} />
+    <DetailsPanel {api} file={details} id={selectedId} {samples} onClose={onClosePanel} {onPhaseSet} {onRebuilt}
+                  geneHref={(id) => formatRoute(geneRoute(id))} {onGene} />
   {/if}
 {/snippet}
 

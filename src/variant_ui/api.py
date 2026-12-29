@@ -2,20 +2,23 @@
 
 import hashlib
 import json
+from dataclasses import asdict
 from functools import partial
 from typing import Annotated, Any, Dict, List, Optional
 
 from fastapi import APIRouter, Query, Request, Response
 from pydantic import BaseModel, Field
 
+from variant_ui.gene_models import GeneModel, GeneModels, GeneState
 from variant_ui.models import AnalysisType, Dataset, Flavor, GenomeBuild
+from variant_ui.neighborhood import NeighborhoodSource, region_around
 from variant_ui.query_pool import IndexReplacedError, QueryPool
 from variant_ui.sort_orders import NO_SAMPLE
 from variant_ui.store import OPEN_ATTEMPTS, ROW_COLUMNS, IndexState, OpenIndex, Store
 from variant_ui.views import BusyError, ViewCache, ViewRequest, choose_sample, make_view
 
 # increase whenever a response changes for the same index, so that browsers do not use what they have stored
-API_VERSION = 2
+API_VERSION = 3
 MAX_LIMIT = 500
 MAX_OFFSET = 2 ** 53 - 1
 METHODS = ["GET", "HEAD"]
@@ -91,9 +94,19 @@ class VariantDetails(BaseModel):
     calls: List[Dict[str, Any]]
 
 
-def _index_etag(index: OpenIndex) -> str:
+class VariantGene(BaseModel):
+    """`gene` is set only if the state is `ready`, and `source` if there are usable gene models for the build."""
+    fingerprint: str
+    is_stale: bool
+    build: GenomeBuild
+    state: GeneState
+    source: Optional[str]
+    gene: Optional[GeneModel]
+
+
+def _index_etag(index: OpenIndex, extra: str = "") -> str:
     # weak, because the same content is sent both with and without compression
-    return f'W/"{API_VERSION}-{index.info.fingerprint}{"-stale" if index.is_stale else ""}"'
+    return f'W/"{API_VERSION}-{index.info.fingerprint}{extra}{"-stale" if index.is_stale else ""}"'
 
 
 def _is_not_modified(request: Request, response: Response, etag: str) -> bool:
@@ -152,7 +165,8 @@ def _read_page(index: OpenIndex, views: ViewCache, pool: QueryPool, query: RowsR
                    sample=sample.name if sample else None, columns=list(ROW_COLUMNS), rows=[list(row) for row in rows])
 
 
-def make_router(store: Store, views: ViewCache, pool: QueryPool) -> APIRouter:
+def make_router(store: Store, views: ViewCache, pool: QueryPool, genes: GeneModels,
+                neighborhood: NeighborhoodSource) -> APIRouter:
     router = APIRouter(prefix="/api")
 
     def open_index(base: str, flavor: str) -> OpenIndex:
@@ -195,11 +209,29 @@ def make_router(store: Store, views: ViewCache, pool: QueryPool) -> APIRouter:
     @router.api_route("/datasets/{base}/{flavor}/variants/{variant_id}", methods=METHODS,
                       response_model=VariantDetails)
     def read_variant(base: str, flavor: str, variant_id: int, request: Request, response: Response) -> Any:
-        index = open_index(base, flavor)
+        dataset, known_flavor = store.find(base, flavor)
+        index = store.open(dataset, known_flavor)
         variant, calls = index.variant(variant_id)
         etag = _index_etag(index)
         if _is_not_modified(request, response, etag):
             return _not_modified(etag)
+        region = region_around(variant["contig"], variant["pos"], variant["ref"])
+        for call in calls:
+            summary = neighborhood.summarize(dataset, call["sample"], region)
+            call["neighborhood"] = asdict(summary) if summary else None
         return VariantDetails(fingerprint=index.info.fingerprint, is_stale=index.is_stale, variant=variant, calls=calls)
+
+    @router.api_route("/datasets/{base}/{flavor}/variants/{variant_id}/gene", methods=METHODS,
+                      response_model=VariantGene)
+    def read_gene(base: str, flavor: str, variant_id: int, request: Request, response: Response) -> Any:
+        index = open_index(base, flavor)
+        variant, _ = index.variant(variant_id)
+        build = GenomeBuild(index.info.meta["build"])
+        etag = _index_etag(index, f"-{genes.fingerprint(build)}")
+        if _is_not_modified(request, response, etag):
+            return _not_modified(etag)
+        answer = genes.look_up(build, variant["contig"], variant["pos"], variant["gene"], variant["transcript"])
+        return VariantGene(fingerprint=index.info.fingerprint, is_stale=index.is_stale, build=build, state=answer.state,
+                           source=answer.source, gene=answer.gene)
 
     return router

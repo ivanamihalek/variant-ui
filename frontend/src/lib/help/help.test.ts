@@ -25,7 +25,7 @@ test('the topics are the files of the guide', () => {
 
 test('every page and mode has a topic', () => {
   const analyses = [null, ...Object.keys(MODES)] as (Analysis | null)[]
-  for (const page of ['datasets', 'variants', 'help', 'unknown'] as const) {
+  for (const page of ['datasets', 'variants', 'gene', 'help', 'unknown'] as const) {
     for (const analysis of analyses) {
       for (const hasDetails of [false, true]) expect(exists(placeFor({ page, analysis, hasDetails }))).toBe(true)
     }

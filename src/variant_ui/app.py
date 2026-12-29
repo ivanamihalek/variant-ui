@@ -16,6 +16,8 @@ from starlette.types import ASGIApp, Message, Receive, Scope, Send
 from variant_ui.api import METHODS, make_router
 from variant_ui.catalog import CatalogError
 from variant_ui.config import Settings
+from variant_ui.gene_models import GeneModels
+from variant_ui.neighborhood import NeighborhoodSource, NoNeighborhood
 from variant_ui.query_pool import SMALL_ROW_COUNT, QueryPool
 from variant_ui.store import CATALOG_INTERVAL, IndexUnavailableError, NotFoundError, Store
 from variant_ui.views import BusyError, ViewCache, ViewError
@@ -128,7 +130,8 @@ def _add_ui(app: FastAPI, ui_dir: Path) -> None:
 
 
 def create_app(settings: Settings, catalog_interval: float = CATALOG_INTERVAL,
-               small_row_count: int = SMALL_ROW_COUNT) -> FastAPI:
+               small_row_count: int = SMALL_ROW_COUNT,
+               neighborhood: NeighborhoodSource = NoNeighborhood()) -> FastAPI:
     pool = QueryPool(settings.max_queries, small_row_count)
 
     @asynccontextmanager
@@ -143,7 +146,7 @@ def create_app(settings: Settings, catalog_interval: float = CATALOG_INTERVAL,
     store = Store(settings.vcf_dir, settings.index_dir, settings.max_variant_length, catalog_interval)
     views = ViewCache(settings.cache_mb * 10 ** 6, settings.max_queries, settings.max_waiting,
                       SERVER_THREADS - FREE_THREADS)
-    app.include_router(make_router(store, views, pool))
+    app.include_router(make_router(store, views, pool, GeneModels(settings.index_dir), neighborhood))
     _add_error_handlers(app)
     _add_ui(app, settings.ui_dir)
     # the one added last is the outermost

@@ -157,7 +157,7 @@ class Catalog:
         try:
             for path in self.vcf_dir.iterdir():
                 if split_name(path.name) or path.name.endswith(META_SUFFIX):
-                    signature.append((path.name, _identity(path)))
+                    signature.append((path.name, file_identity(path)))
         except OSError:
             return None
         return sorted(signature, key=lambda item: item[0])
@@ -181,7 +181,7 @@ class _ThreadConnections(threading.local):
         self.by_key: "OrderedDict[Key, Tuple[Identity, sqlite3.Connection]]" = OrderedDict()
 
 
-def _identity(path: Path) -> Optional[Identity]:
+def file_identity(path: Path) -> Optional[Identity]:
     """Changes whenever a file is replaced or modified. None if there is no file."""
     try:
         stat = path.stat()
@@ -193,7 +193,7 @@ def _identity(path: Path) -> Optional[Identity]:
 def connect_to(path: Path, identity: Identity) -> Optional[sqlite3.Connection]:
     """Open an index read-only. None if it is not the file with this identity, but one that has replaced it."""
     connection = sqlite3.connect(f"{path.absolute().as_uri()}?mode=ro", uri=True)
-    if _identity(path) == identity:
+    if file_identity(path) == identity:
         return connection
     connection.close()
     return None
@@ -278,7 +278,7 @@ class Store:
         advice = f"Ask your instructor to run: variant-ui index --only {shlex.quote(dataset.base)}"
         try:
             for _ in range(OPEN_ATTEMPTS):
-                identity = _identity(path)
+                identity = file_identity(path)
                 if identity is None:
                     message = f"{name} has not been indexed yet. {advice}"
                     raise IndexUnavailableError(IndexState.MISSING, message)
@@ -302,7 +302,7 @@ class Store:
     def state(self, dataset: Dataset, flavor: Flavor) -> Tuple[IndexState, Optional[IndexInfo]]:
         """The state of an index, without opening it if its content is known already."""
         known = self._infos.get((dataset.base, flavor))
-        if known and known[0] == _identity(index_path(self.index_dir, dataset.base, flavor)):
+        if known and known[0] == file_identity(index_path(self.index_dir, dataset.base, flavor)):
             info, is_stale = known[1], self._is_stale(known[1], dataset, flavor)
         else:
             try:

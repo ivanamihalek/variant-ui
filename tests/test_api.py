@@ -70,7 +70,7 @@ def test_examples(example_dir: Path, settings: Settings, client: TestClient) -> 
     build_all(settings)
     assert get(client, "/api/health") == {"status": "ok"}
     datasets = {dataset["base"]: dataset for dataset in get(client, "/api/datasets")["datasets"]}
-    assert list(datasets) == ["germline.demo", "germline_grch37", "tumor_normal", "tumor_only"]
+    assert list(datasets) == ["gene_demo", "germline.demo", "germline_grch37", "tumor_normal", "tumor_only"]
     chosen = datasets["tumor_normal"]
     assert (chosen["title"], chosen["description"]) == ("Tumor with matched normal", "Synthetic Mutect2-style calls")
     assert (chosen["build"], chosen["analysis"]) == ("GRCh38", "somatic_tumor_normal")

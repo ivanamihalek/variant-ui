@@ -61,6 +61,37 @@ export interface VariantDetails {
   calls: Record<string, Value>[]
 }
 
+export type GeneState = 'ready' | 'no_gene' | 'unknown_build' | 'other_sequence' | 'missing' | 'unusable' | 'not_found'
+
+/** One transcript and its gene. The positions ascend on either strand, with both ends included. */
+export interface GeneModel {
+  symbol: string | null
+  accession: string
+  biotype: string | null
+  transcript: string
+  transcript_version: number | null
+  transcript_biotype: string | null
+  is_mane_select: boolean
+  /** `gene_only`: the transcript that the file names is not among the gene models */
+  match: 'same_version' | 'other_version' | 'unknown_version' | 'gene_only'
+  strand: '+' | '-'
+  start: number
+  end: number
+  exons: [number, number][]
+  coding: [number, number][]
+}
+
+export interface VariantGene {
+  fingerprint: string
+  is_stale: boolean
+  build: Build
+  state: GeneState
+  /** name of the annotation file */
+  source: string | null
+  /** only if the state is `ready` */
+  gene: GeneModel | null
+}
+
 /** The server refuses parameters it does not know, so this has exactly those of the API. */
 export interface RowsQuery {
   offset?: number
@@ -186,6 +217,10 @@ export class ApiClient {
 
   variant(base: string, flavor: string, id: number, options?: RequestOptions): Promise<VariantDetails> {
     return this.get(`${indexPath(base, flavor)}/variants/${id}`, options)
+  }
+
+  gene(base: string, flavor: string, id: number, options?: RequestOptions): Promise<VariantGene> {
+    return this.get(`${indexPath(base, flavor)}/variants/${id}/gene`, options)
   }
 
   private async get<T>(path: string, { signal, onBusy }: RequestOptions = {}): Promise<T> {

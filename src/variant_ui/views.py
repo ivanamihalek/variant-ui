@@ -15,7 +15,7 @@ from typing import Any, Callable, Dict, Iterable, List, Mapping, Optional, Tuple
 from pydantic import BaseModel, ConfigDict, Field
 
 from variant_ui.models import Flavor
-from variant_ui.normalize import VariantType
+from variant_ui.normalize import VariantType, plain_contig
 from variant_ui.sort_orders import CALL_SORTS, ID_TYPE, NO_SAMPLE, SORT_SQL, Order, SortColumn, read_blocks
 from variant_ui.store import IndexInfo, Sample
 
@@ -95,17 +95,12 @@ class View:
         return Order(self.sort, self.descending, self.sample_idx if self.sort in CALL_SORTS else NO_SAMPLE)
 
 
-def _plain_contig(name: str) -> str:
-    plain = name.lower().removeprefix("chr")
-    return "m" if plain == "mt" else plain
-
-
 def _find_contig(name: str, contigs: Mapping[str, int]) -> Optional[int]:
     """The contig with this name, else one that differs only by letter case, the chr prefix, or M for MT."""
     if name in contigs:
         return contigs[name]
-    wanted = _plain_contig(name)
-    return next((contig_id for known, contig_id in contigs.items() if _plain_contig(known) == wanted), None)
+    wanted = plain_contig(name)
+    return next((contig_id for known, contig_id in contigs.items() if plain_contig(known) == wanted), None)
 
 
 def _position(text: str) -> int:

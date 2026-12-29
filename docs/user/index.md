@@ -11,7 +11,8 @@ reference genome. You choose a dataset, scroll through its table of variants, an
 1. [Choose a dataset](choosing_a_dataset.md) from the list on the first page.
 2. Scroll, sort and filter the [table of variants](variant_table.md).
 3. Click a row to open the [details of the variant](variant_details.md) on the right.
-4. Depending on the dataset, read about [germline](germline.md) or [somatic](somatic.md) variants.
+4. Follow the link in the details to see [where the variant falls in the gene](gene_view.md).
+5. Depending on the dataset, read about [germline](germline.md) or [somatic](somatic.md) variants.
 
 You cannot break or change anything: the program only shows files. Other people do not see what you click.
 
@@ -34,6 +35,6 @@ alternative that was found in the sample.
 
 ## The examples in this guide
 
-The examples come from made-up datasets, with genes called FAKE1 to FAKE50. If your server has datasets called
-`germline.demo`, `tumor_normal` ("Tumor with matched normal") and `tumor_only`, you can look the examples up. Their values
+The examples come from made-up datasets, with genes called FAKE1 to FAKE54. If your server has datasets called
+`gene_demo`, `germline.demo`, `tumor_normal` ("Tumor with matched normal") and `tumor_only`, you can look the examples up. Their values
 were drawn at random, so they show how to read the table, but not what real data look like.

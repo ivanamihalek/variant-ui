@@ -4,8 +4,8 @@ import type { Analysis } from '../api'
 import type { TermId } from '../guidance/glossary'
 
 /** In the order of the list. Each is a file in docs/user/, except for the glossary, which is made from glossary.json. */
-export const TOPICS = ['index', 'choosing_a_dataset', 'variant_table', 'variant_details', 'germline', 'somatic', 'phasing',
-                       'quality_and_depth', 'limitations', 'glossary'] as const
+export const TOPICS = ['index', 'choosing_a_dataset', 'variant_table', 'variant_details', 'gene_view', 'germline',
+                       'somatic', 'phasing', 'quality_and_depth', 'limitations', 'glossary'] as const
 export type TopicId = (typeof TOPICS)[number]
 
 export interface HelpPlace {
@@ -32,7 +32,7 @@ const ANALYSIS_TOPICS: Record<Analysis, HelpPlace> = {
 }
 
 export interface Screen {
-  page: 'datasets' | 'variants' | 'help' | 'unknown'
+  page: 'datasets' | 'variants' | 'gene' | 'help' | 'unknown'
   /** null as long as it is not known */
   analysis: Analysis | null
   hasDetails: boolean
@@ -41,6 +41,7 @@ export interface Screen {
 /** What to show when help is opened. */
 export function placeFor({ page, analysis, hasDetails }: Screen): HelpPlace {
   if (page === 'datasets') return { topic: 'choosing_a_dataset', anchor: null }
+  if (page === 'gene') return { topic: 'gene_view', anchor: null }
   if (page !== 'variants') return { topic: 'index', anchor: null }
   if (hasDetails) return { topic: 'variant_details', anchor: null }
   return analysis === null ? { topic: 'variant_table', anchor: null } : ANALYSIS_TOPICS[analysis]
@@ -58,6 +59,12 @@ const TERM_PLACES: Record<TermId, TopicId | `${TopicId}#${string}`> = {
   protein_accession: 'variant_details#gene-and-transcript',
   consequence: 'variant_details#consequence-and-impact',
   impact: 'variant_details#consequence-and-impact',
+  exon: 'gene_view#exons-introns-and-strand',
+  intron: 'gene_view#exons-introns-and-strand',
+  coding_region: 'gene_view#exons-introns-and-strand',
+  strand: 'gene_view#exons-introns-and-strand',
+  gene_scale: 'gene_view#scale',
+  transcript_version: 'gene_view#which-transcript-is-drawn',
   depth: 'quality_and_depth#depth',
   ref_alt_depth: 'quality_and_depth#depth',
   quality: 'quality_and_depth#quality',

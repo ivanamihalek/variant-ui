@@ -10,6 +10,7 @@ datasets written by `tests/synthetic.py`; long ones are shortened with `...`.
 | `/api/datasets/{base}/{flavor}`                 | one file: row count, samples, columns with data, skipped counts |
 | `/api/datasets/{base}/{flavor}/rows`            | one page of the table, filtered and sorted                    |
 | `/api/datasets/{base}/{flavor}/variants/{id}`   | one variant with the calls of all samples                     |
+| `/api/datasets/{base}/{flavor}/variants/{id}/gene` | the transcript of a variant, with its exons                |
 
 `{flavor}` is `raw`, `annotated` or `prioritized`. Encode `{base}` for use in a URL, as it can be any file name.
 
@@ -145,7 +146,41 @@ Always send the complete query. The server keeps nothing between requests that t
              "protein_change": null, "consequence": "missense_variant", "impact": "MODERATE",
              "protein_accession": null, "gnomad_af": 0.00971, "gnomad_hom": null, "phenotypes": null},
  "calls": [{"sample": "PT2_T", "role": "tumor", "genotype": "0/1", "depth": 33, "ref_depth": 18, "alt_depth": 15,
-            "vaf": 0.454545, "genotype_quality": 31.0, "phase_set": null, "haplotype": null}]}
+            "vaf": 0.454545, "genotype_quality": 31.0, "phase_set": null, "haplotype": null, "neighborhood": null}]}
+```
+
+`neighborhood` is for depth and quality around the variant, with `start`, `end`, `mean_depth`, `min_depth` and `mean_mapping_quality`. It is always
+`null` as long as nothing is attached there, see [extending.md](extending.md#neighborhood).
+
+## `/api/datasets/{base}/{flavor}/variants/{id}/gene`
+
+The gene of the variant, from the gene models that the instructor has added for the build of the file. `gene` is `null` unless the `state` is
+`ready`:
+
+| `state`          | Meaning                                                                                       |
+|------------------|-----------------------------------------------------------------------------------------------|
+| `ready`          | found                                                                                         |
+| `no_gene`        | the VCF file names neither a gene nor a transcript                                            |
+| `unknown_build`  | the build of the file is not known                                                            |
+| `other_sequence` | `chrM` in a GRCh37 file, which is often an older sequence with other positions                |
+| `missing`        | there are no gene models for this build                                                       |
+| `unusable`       | they are damaged, or were made by another version of the program                              |
+| `not_found`      | they have neither the transcript nor the gene on this chromosome                              |
+
+`match` tells how the transcript was found: `same_version`, `other_version`, `unknown_version` (one of the versions is not known), or `gene_only`, if
+the transcript of the VCF file is not there. Then it is the MANE Select transcript of the gene, else the Ensembl canonical one, else the one
+with the longest coding region. Of several genes with the same name on the chromosome, it is the nearest.
+
+`exons` and `coding` have the first and last position of each part. They ascend on both strands. `coding` is empty for noncoding transcripts.
+
+`/api/datasets/gene_demo/annotated/variants/8/gene`
+
+```json
+{"fingerprint": "8c1f0a6b2f0e4d11", "is_stale": false, "build": "GRCh38", "state": "ready", "source": "gene_demo.gff3",
+ "gene": {"symbol": "FAKE52", "accession": "ENSG00000000052", "biotype": "protein_coding", "transcript": "ENST00000000052",
+          "transcript_version": 3, "transcript_biotype": "protein_coding", "is_mane_select": true, "match": "other_version",
+          "strand": "-", "start": 1100001, "end": 1108200, "exons": [[1100001, 1100500], [1103001, 1103100], [1108001, 1108200]],
+          "coding": [[1100301, 1100500], [1103001, 1103100], [1108001, 1108090]]}}
 ```
 
 ## User interface

@@ -4,7 +4,8 @@ Schema version: **2** (`SCHEMA_VERSION` in `src/variant_ui/index_builder.py`). I
 meaning of its contents, changes. Indexes of another version are then built again by `variant-ui index`.
 
 There is one SQLite file per VCF file: `<index directory>/<base>.<flavor>.sqlite`, for example
-`tumor_only.prioritized.sqlite`. Use `index_path()` for the name. The three flavors of a dataset are independent.
+`tumor_only.prioritized.sqlite`. Use `index_path()` for the name. The three flavors of a dataset are independent. The
+gene models, `genes.<build>.sqlite` in the same directory, have a schema of their own in `gene_models.py`.
 
 ## Tables
 

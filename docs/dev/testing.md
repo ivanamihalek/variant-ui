@@ -24,6 +24,8 @@ All data are synthetic, written by `tests/synthetic.py`. Never commit real patie
 | `test_annotations.py`   | `annotations.py`, `field_map.toml`                                                   |
 | `test_index_builder.py` | `index_builder.py`, `vcf_reader.py`, `vcf_feed.py`, command `index`                  |
 | `test_views.py`         | `views.py`, `sort_orders.py`                                                         |
+| `test_gene_models.py`   | `gene_models.py`, its route, command `genes`                                         |
+| `test_neighborhood.py`  | `neighborhood.py`, and that a source reaches the API                                 |
 | `test_api.py`           | `api.py`, `app.py`, `store.py`, `query_pool.py`, command `serve`                     |
 
 ## Unit tests of the interface: next to the files, in `frontend/src/`
@@ -36,6 +38,7 @@ All data are synthetic, written by `tests/synthetic.py`. Never commit real patie
 | `lib/table/*.test.ts`               | the files of the same name: scrolling, fetching, sorting, columns        |
 | `lib/filters/filters.test.ts`       | filters in fields, chips and addresses                                   |
 | `lib/details/*.test.ts`             | summary, zygosity, links to databases                                    |
+| `lib/gene/geneLayout.test.ts`       | place of a variant in a transcript, layout of the picture                |
 | `lib/guidance/guidance.test.ts`     | every term used in the code is in the glossary; place of the tooltips   |
 | `lib/help/help.test.ts`             | `helpPlugin.ts`, and the guide: topics, links, "Learn more", glossary, search |
 
@@ -47,6 +50,7 @@ A change in `docs/user/` needs `help.test.ts`, and one in `glossary.json` also `
 |-------------------|--------------------------------------------------------------------------------------------|
 | `table.spec.ts`   | list of datasets, scrolling, sorting, keyboard, shared links, five million rows, errors    |
 | `details.spec.ts` | side panel, prioritization, filters, phasing, types of analysis, tooltips, tour            |
+| `gene.spec.ts`    | gene page, the way there and back, missing gene models                                     |
 | `help.spec.ts`    | drawer, keys, search, "Learn more", full page, printing                                    |
 
 - Playwright builds the interface and starts the real server with `e2e/serve.py`, which writes its datasets to `build/e2e/<port>`.

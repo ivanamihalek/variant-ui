@@ -8,6 +8,7 @@
   import { acceptsText, placeFor, placeOfTerm, type HelpPlace } from './lib/help/helpIndex'
   import { Router } from './lib/router'
   import Datasets from './pages/Datasets.svelte'
+  import Gene from './pages/Gene.svelte'
   import Variants from './pages/Variants.svelte'
 
   const api = new ApiClient()
@@ -85,6 +86,8 @@
       {:else if route.page === 'variants'}
         <Variants {api} {router} {route} onPanel={(content) => (panel = content)}
                   onAnalysis={(found) => (analysis = found)} />
+      {:else if route.page === 'gene'}
+        <Gene {api} {router} {route} />
       {:else if route.page === 'help'}
         {#await import('./pages/Help.svelte')}
           <p class="notice" role="status">Loading…</p>
