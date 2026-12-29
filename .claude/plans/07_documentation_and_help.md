@@ -21,7 +21,7 @@ and click a variant for details. There is no upload. The interface is minimal, w
 When finished: fill in "Departures from the plan" at the end of this file (changes, failures to reproduce, failures to
 implement), and set this step's status to "done" in `.claude/plans/00_master_plan.md`.
 
-# Step 6: user and developer documentation
+# Step 7: user and developer documentation
 
 ## Goal
 
@@ -51,6 +51,19 @@ Create:
 - `frontend/src/lib/help/HelpDrawer.svelte`, `HelpContent.svelte`, `helpIndex.ts`
 - `frontend/src/pages/Help.svelte`
 - `frontend/src/lib/help/help.test.ts`, `frontend/e2e/help.spec.ts`
+
+## Known from steps 3 and 4
+
+- User guide, common misreadings: variants without a gnomAD frequency are kept by the frequency filter by default; the region
+  filter leaves out a deletion that starts just before the region; the first use of a filter on a whole genome can take several
+  seconds, and "server is busy" means waiting a moment, not clicking again.
+- `adding_datasets.md`: explain the four index states (`ready`, `stale`, `missing`, `incompatible`) and what to do about each.
+  The last one means another schema version or a damaged file, and the index has to be built again.
+- `setup.md`: `variant-ui serve` has to be restarted after a UI build, but not after adding or rebuilding an index.
+- `setup.md`: how to choose `VARIANT_UI_MAX_QUERIES`, `VARIANT_UI_MAX_WAITING` and `VARIANT_UI_CACHE_MB` on a weak server.
+- `architecture.md`: on indexes over 50,000 rows, searches run in worker processes (`query_pool.py`); say why. Explain also the
+  sort orders stored in the index (`sort_orders.py`), the limits on waiting searches, and why the browser sorts only small
+  results.
 
 ## Design
 

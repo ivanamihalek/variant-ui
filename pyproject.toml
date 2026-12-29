@@ -5,14 +5,20 @@ description = "Read-only teaching server for browsing VCF files"
 readme = "README.md"
 requires-python = "==3.12.*"
 dependencies = [
+    "anyio>=4",
     "cyvcf2>=0.35.1",
+    "fastapi>=0.115",
+    "uvicorn>=0.30",
 ]
 
 [project.scripts]
 variant-ui = "variant_ui.cli:main"
 
 [dependency-groups]
-dev = ["pytest>=8"]
+dev = [
+    "httpx2>=2.18.4",
+    "pytest>=8",
+]
 
 [build-system]
 requires = ["hatchling"]

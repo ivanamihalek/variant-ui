@@ -21,7 +21,7 @@ and click a variant for details. There is no upload. The interface is minimal, w
 When finished: fill in "Departures from the plan" at the end of this file (changes, failures to reproduce, failures to
 implement), and set this step's status to "done" in `.claude/plans/00_master_plan.md`.
 
-# Step 5: side panel, modes, filters and guidance
+# Step 6: side panel, modes, filters and guidance
 
 ## Goal
 
@@ -38,6 +38,7 @@ Read:
 @frontend/src/pages/Variants.svelte (table page)
 @frontend/src/lib/table/VariantTable.svelte (table)
 @frontend/src/lib/table/columns.ts (column definitions)
+@frontend/src/lib/table/sorting.ts (sort state, sorting of small results in the browser)
 @frontend/src/styles.css (style variables)
 
 Create:
@@ -48,6 +49,21 @@ Create:
 - `frontend/src/lib/filters/FilterBar.svelte`, `filters.ts`
 - `frontend/src/lib/PrioritizeButton.svelte`
 - Unit tests beside the modules; `frontend/e2e/details.spec.ts`
+
+## Known from steps 3 to 5
+
+- **gnomAD filter.** Variants without a frequency are kept by default (`include_missing_af`), since they may be the rarest
+  ones. Show this as a visible choice next to the filter, and explain it in the tooltip.
+- **Region filter** goes by the VCF position, so a deletion that starts just before the region is left out. Say so in the
+  tooltip.
+- **Phase set** names are unique only within a contig: "show this phase set" has to send `region` together with `phase_set`.
+- **Sample.** Without `sample`, the server uses the first tumor sample, or else the first sample. Sample-specific filters and
+  sorting (depth, VAF, phase set) apply to that sample, so show which one it is.
+- **Wrong values give 422**, with a text that starts with the name of the parameter. Show it at the filter concerned.
+- **First filter on a whole genome** can take several seconds; `docs/dev/api.md` has the measured times. Show that the server is
+  working.
+- **Too many searches at once** give 503, or 429 from a proxy. The API client waits and retries; filters use the same path.
+- **Small results**, up to 2,000 rows, are fetched as a whole and sorted in the browser.
 
 ## Design
 
@@ -72,6 +88,10 @@ mitochondrial variants. Without a known build, omit build-specific links and say
 **Filters** cover what the API offers, stay in the URL, appear as removable chips, and show the number of matching variants.
 An empty result says which filters are active and offers to clear them.
 
+Every new filter value costs the server a search, unlike sorting. Wait for a pause of about 500 ms in typing or moving a slider
+before sending a request, do not send values that are incomplete or unchanged, and use steps for sliders, so that students
+often ask for the same view and share its cached result.
+
 **Prioritize button.** On when the prioritized file is shown, which is the default when it exists. Off shows the annotated
 file, or the raw one if there is no annotated file. Disabled, with an explanation, when there is no prioritized file, and
 fixed on, with an explanation, when it is the only file. Keep the selected variant across the switch if it is present in both.
@@ -87,7 +107,8 @@ visible note with counts.
 ## Tests
 
 - Vitest: links for both builds, unknown build, SNVs, indels, `chr` prefixes and mitochondrial variants; mode columns; filters
-  to URL and back; button state for all seven file combinations; every glossary id used in the code exists
+  to URL and back; typing or dragging quickly sends one request; button state
+  for all seven file combinations; every glossary id used in the code exists
 - Playwright, both browsers: select variants by mouse and keyboard; toggle prioritization; filter to empty and clear;
   tooltips by keyboard; all three analysis types
 

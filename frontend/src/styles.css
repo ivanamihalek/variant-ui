@@ -1,0 +1,124 @@
+:root {
+  color-scheme: light dark;
+  --background: #ffffff;
+  --surface: #f4f6f8;
+  --stripe: #f8fafb;
+  --text: #1b2430;
+  --muted: #566273;
+  --border: #ccd4dd;
+  --accent: #1f5fa8;
+  --selected: #d9e8f9;
+  --warning-background: #fff4d6;
+  --warning-text: #6b4a00;
+  --error-background: #fde7e7;
+  --error-text: #8c1d1d;
+  --placeholder: #e3e8ed;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 16px;
+  --space-4: 24px;
+  --radius: 6px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #14191f;
+    --surface: #1e252d;
+    --stripe: #191f26;
+    --text: #e4e9ef;
+    --muted: #a3afbd;
+    --border: #3a4552;
+    --accent: #7fb5f0;
+    --selected: #24405f;
+    --warning-background: #3d3110;
+    --warning-text: #f5d98b;
+    --error-background: #451c1c;
+    --error-text: #f7b8b8;
+    --placeholder: #2a333d;
+  }
+}
+
+* { box-sizing: border-box; }
+html, body, #app { height: 100%; margin: 0; }
+body { background: var(--background); color: var(--text); font: 14px/1.45 system-ui, sans-serif; }
+#app { display: flex; flex-direction: column; }
+h1 { font-size: 20px; margin: 0; }
+h2 { font-size: 16px; margin: 0; }
+p { margin: 0; }
+a { color: var(--accent); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+button, input { font: inherit; color: inherit; background: var(--background); border: 1px solid var(--border);
+                border-radius: var(--radius); padding: 2px var(--space-2); }
+button { cursor: pointer; background: var(--surface); }
+button:hover { border-color: var(--accent); }
+
+.muted { color: var(--muted); }
+.warning { color: var(--warning-text); }
+
+/* shell */
+.app-header { display: flex; align-items: baseline; gap: var(--space-3); padding: var(--space-2) var(--space-3);
+              background: var(--surface); border-bottom: 1px solid var(--border); }
+.app-name { font-weight: 600; font-size: 16px; text-decoration: none; }
+.app-body { flex: 1; display: flex; min-height: 0; }
+.app-body > main { flex: 1; min-width: 0; overflow: auto; }
+.app-panel { width: 380px; overflow: auto; border-left: 1px solid var(--border); padding: var(--space-3); }
+
+.notice { padding: var(--space-2) var(--space-3); margin: var(--space-2) var(--space-3); background: var(--surface);
+          border: 1px solid var(--border); border-radius: var(--radius); }
+.notice.warning { background: var(--warning-background); color: var(--warning-text); }
+.notice.error { background: var(--error-background); color: var(--error-text); }
+.notice button { color: var(--text); }
+.badges { display: flex; flex-wrap: wrap; gap: var(--space-1); }
+.badge { border: 1px solid var(--border); border-radius: 10px; padding: 0 var(--space-2); font-size: 12px;
+         background: var(--surface); }
+
+/* dataset picker */
+.page { padding: var(--space-4); max-width: 1200px; display: grid; gap: var(--space-3); }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: var(--space-3); margin: 0;
+         padding: 0; list-style: none; }
+.cards > li { display: grid; }
+.card { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-3); color: var(--text);
+        text-decoration: none; border: 1px solid var(--border); border-radius: var(--radius);
+        background: var(--background); }
+a.card:hover { border-color: var(--accent); }
+a.card h2 { color: var(--accent); }
+a.card:hover h2 { text-decoration: underline; }
+.card.disabled { background: var(--surface); border-style: dashed; cursor: not-allowed; }
+.files { margin: 0; padding-left: var(--space-3); }
+
+/* variant page */
+.variants { height: 100%; display: flex; flex-direction: column; }
+.variants-top { padding: var(--space-2) var(--space-3) 0; display: grid; gap: var(--space-1); }
+.toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3);
+           padding: var(--space-2) var(--space-3); }
+.readout { font-variant-numeric: tabular-nums; min-width: 260px; }
+.table-note { padding: var(--space-1) var(--space-3); font-size: 12px; }
+
+/* table */
+.table { flex: 1; min-height: 120px; overflow: auto; overscroll-behavior: contain; border-top: 1px solid var(--border);
+         border-bottom: 1px solid var(--border); }
+/* unlike `hidden`, `clip` also keeps the browser from scrolling these to a row that it wants to show */
+.stage { position: sticky; top: 0; overflow: clip; }
+/* on top of the rows, which would cover an outline of the table itself */
+.table:focus-visible { outline: none; }
+.table:focus-visible .stage::after { content: ''; position: absolute; inset: 0; pointer-events: none;
+                                     outline: 2px solid var(--accent); outline-offset: -2px; }
+.table-header, .table-row { display: grid; align-items: center; }
+.table-header { background: var(--surface); border-bottom: 1px solid var(--border); font-weight: 600; }
+.table-header > div, .table-row > div { padding: 0 var(--space-2); overflow: hidden; text-overflow: ellipsis;
+                                        white-space: nowrap; }
+.table-header button { background: none; border: none; padding: 0; font-weight: 600; }
+.table-header button:hover { color: var(--accent); }
+.table-header button:focus-visible { outline-offset: -2px; }
+.arrow { display: inline-block; width: 1.2em; margin-left: 2px; text-align: center; font-size: 11px; }
+.table-rows { position: relative; overflow: clip; contain: size layout style; }
+/* opaque, as Chromium may otherwise leave parts of a neighboring row behind */
+.table-row { position: absolute; left: 0; right: 0; top: 0; cursor: pointer; background: var(--background); }
+.table-row.odd { background: var(--stripe); }
+.table-row:hover { background: var(--surface); }
+.table-row.selected { background: var(--selected); box-shadow: inset 4px 0 0 var(--accent); font-weight: 600; }
+.table:focus-visible .table-row.active { outline: 2px solid var(--accent); outline-offset: -2px; }
+.table.loading .table-rows { opacity: 0.55; }
+.numeric { text-align: right; font-variant-numeric: tabular-nums; }
+.table-row > .placeholder { height: 10px; margin: 0 var(--space-2); max-width: 420px; border-radius: 5px;
+                            background: var(--placeholder); }

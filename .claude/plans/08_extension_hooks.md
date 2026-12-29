@@ -21,7 +21,7 @@ and click a variant for details. There is no upload. The interface is minimal, w
 When finished: fill in "Departures from the plan" at the end of this file (changes, failures to reproduce, failures to
 implement), and set this step's status to "done" in `.claude/plans/00_master_plan.md`.
 
-# Step 7: gene page and extension hooks
+# Step 8: gene page and extension hooks
 
 ## Goal
 
@@ -51,6 +51,20 @@ Create:
 - `frontend/src/pages/Gene.svelte`, `frontend/src/lib/gene/GeneTrack.svelte`, `geneLayout.ts`
 - `docs/user/gene_view.md`, `docs/dev/extending.md`
 - `tests/test_gene_models.py`, `tests/test_neighborhood.py`, `frontend/e2e/gene.spec.ts`
+
+## Known from steps 3 and 4
+
+- **Schema changes.** An index with another schema version is reported as `incompatible` and refused with 409 until it is built
+  again. `extending.md` should say this wherever it proposes a schema change.
+- **Variants of a gene.** The `gene` filter takes 0.3 to 0.4 s on 5 million rows the first time. A page has at most 500 rows,
+  so a gene may need several requests. The `region` filter goes by the VCF position, and leaves out a deletion that starts
+  just before the region.
+- **New query parameters** have to be added to `ViewRequest` in `views.py`; unknown ones give 422.
+- **New sort columns** need a stored order (`sort_orders.py`), hence a schema change and about 20 MB for each direction per 5
+  million rows. `extending.md` should say this.
+- **Slow work** on the server belongs in the worker processes (`query_pool.py`): in threads it delays all other requests.
+  It must also count towards the limits on running and waiting searches, or a robot can use it to block the server.
+- **Content-Security-Policy** forbids inline styles and scripts, so style the SVG with classes or attributes.
 
 ## Design
 

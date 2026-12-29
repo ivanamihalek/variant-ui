@@ -97,4 +97,29 @@ Run: `uv run pytest tests/test_views.py tests/test_api.py`
 
 ## Departures from the plan
 
-_To be filled in on completion._
+**Changes and additions**
+- `src/variant_ui/query_pool.py` is new. On indexes over 50,000 rows, queries run in worker processes instead of threads.
+  Threads take turns at every row: four sorts of 1.26 million rows took 48.13 s in threads and 3.45 s in processes.
+- SQLite sorts only by position, and by the columns with an SQL index. For the others, ids are grouped by value in Python:
+  5 to 10 s for 5 million rows, instead of over 20 s.
+- There is a fourth index state, `incompatible`, for an index with another schema version or a damaged one. Its data
+  requests give 409, as for a missing index.
+- Any method other than GET and HEAD gives 405 on all paths, including unknown ones.
+- Unknown query parameters give 422, so that a misspelled filter is not silently ignored.
+- All errors have the form `{"detail": "text"}`. 503 is returned if a query waits over 30 s for its turn.
+- `sample` takes a sample name. Without it, the first tumor sample is used, else the first sample.
+- `include_missing_af` is the choice for variants without a gnomAD frequency. It is on by default.
+- Phase set names are unique only within a contig, so the UI should send `region` together with `phase_set`.
+- `region` selects by `pos` only; a deletion that starts before the region is not included.
+- The files of the built UI are listed at the start, so the server has to be restarted after a new build.
+- FastAPI's interactive documentation is switched off, as it loads scripts from another server.
+- `config.py` has three new settings: UI directory, cache size and number of simultaneous queries.
+- In `index_builder.py`, the check for an up-to-date index was split into public functions, so the server uses the same one.
+- `README.md` and `pyproject.toml` (fastapi, uvicorn, and httpx2 for the tests) were changed as well.
+
+**Limitations**
+- The first request of a sorted view of 5 million rows takes several seconds, so the UI should show that it is working.
+- Speed was measured with synthetic data, with the index in the disk cache. Step 9 should repeat it with real files.
+- Sorting a prioritized file of millions of rows by position, with a filter, was not measured.
+
+**Failures to implement:** none.

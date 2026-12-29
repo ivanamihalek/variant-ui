@@ -118,7 +118,7 @@ Run: `uv run pytest tests/test_normalize.py tests/test_annotations.py tests/test
 - An index is also rebuilt if the schema version, build, analysis, sample roles or size limit changed, not only the file.
   A change of `field_map.toml` needs `--force`.
 - `sample.role` is NULL if the tumor cannot be told from the normal (see step 1).
-- `protein_accession` is the UniProt accession (`SWISSPROT`, else `TREMBL`), as step 5 links to UniProt. SnpEff has none.
+- `protein_accession` is the UniProt accession (`SWISSPROT`, else `TREMBL`), as step 6 links to UniProt. SnpEff has none.
 - `haplotype` refers to the allele of the row: `1|2` gives `1|0` and `0|1`. It is NULL for homozygous genotypes.
 - `ALLELE_NUM` is ignored if it exceeds the number of ALT alleles, which happens when records are split after annotation.
 - `meta` also has the size limit, source name, creation time and examples of malformed records.

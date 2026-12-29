@@ -3,7 +3,7 @@ import json
 import sqlite3
 from contextlib import closing
 from pathlib import Path
-from typing import Any, Dict, List, Sequence
+from typing import Any, Dict, Iterable, List, Sequence, Set, Tuple
 
 import pytest
 
@@ -12,6 +12,7 @@ from variant_ui.catalog import discover_datasets
 from variant_ui.cli import main
 from variant_ui.index_builder import BuildResult, IndexBuildError, build_index, index_path
 from variant_ui.models import Flavor
+from variant_ui.sort_orders import CALL_SORTS, NO_SAMPLE, Order, SortColumn, read_order
 
 EXTRA_FORMATS = ('##FORMAT=<ID=AF,Number=A,Type=Float,Description="Allele fraction">',
                  '##FORMAT=<ID=PS,Number=1,Type=Integer,Description="Phase set">',
@@ -55,6 +56,14 @@ def calls_of(vcf_dir: Path, index_dir: Path, lines: Sequence[str], **options: An
 def places(path: Path) -> List[tuple]:
     rows = query(path, "SELECT name, pos, ref, alt FROM variant JOIN contig c ON c.id = contig_id ORDER BY variant.id")
     return [tuple(row.values()) for row in rows]
+
+
+def orders_of(path: Path, row_count: int, samples: Iterable[int]) -> Set[Tuple[int, ...]]:
+    """The distinct orders among all columns, samples and directions. None of them may be missing."""
+    with closing(sqlite3.connect(path)) as connection:
+        orders = [Order(column, descending, sample_idx) for column in SortColumn for descending in (False, True)
+                  for sample_idx in (samples if column in CALL_SORTS else [NO_SAMPLE])]
+        return {tuple(read_order(connection, order, 0, 100, row_count)) for order in orders}
 
 
 def test_three_flavors(vcf_dir: Path, index_dir: Path) -> None:
@@ -204,7 +213,17 @@ def test_unchanged_file_is_skipped(vcf_dir: Path, index_dir: Path) -> None:
 
 def test_no_records(vcf_dir: Path, index_dir: Path) -> None:
     write_lines(vcf_dir / "x.vcf", [])
-    assert build(vcf_dir, index_dir).row_count == 0
+    result = build(vcf_dir, index_dir)
+    assert result.row_count == 0
+    assert orders_of(result.path, 0, [0]) == {()}
+
+
+@pytest.mark.parametrize("samples", [(), ("A", "B")])
+def test_columns_without_data_keep_the_order_of_ids(vcf_dir: Path, index_dir: Path, samples: Sequence[str]) -> None:
+    write_lines(vcf_dir / "x.vcf", ["chr1 10 . A T . . . GT" + " ./." * len(samples)] * 3, samples)
+    result = build(vcf_dir, index_dir)
+    assert orders_of(result.path, 3, range(len(samples)) or [NO_SAMPLE]) == {(1, 2, 3)}
+    assert query(result.path, "SELECT * FROM stored_order WHERE ids IS NOT NULL") == []
 
 
 def test_failed_build_keeps_old_index(vcf_dir: Path, index_dir: Path) -> None:

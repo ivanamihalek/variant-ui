@@ -9,13 +9,14 @@ from contextlib import closing
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Callable, Dict, Iterable, List, Optional, Tuple
+from typing import Callable, Dict, Iterable, List, Mapping, Optional, Tuple
 
 from variant_ui.models import Dataset, Flavor, VcfFile
+from variant_ui.sort_orders import ORDER_TABLE, write_orders
 from variant_ui.vcf_reader import CallRow, VariantRow, VcfReader, VcfReadError
 
 # increase whenever the tables, or the meaning of their contents, change
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 BATCH_SIZE = 5000
 PROGRESS_INTERVAL = 250000
 
@@ -41,8 +42,6 @@ CREATE TABLE skipped (type TEXT PRIMARY KEY, count INTEGER NOT NULL) WITHOUT ROW
 SQL_INDEXES = """
 CREATE INDEX variant_position ON variant (contig_id, pos);
 CREATE INDEX variant_gene ON variant (gene);
-CREATE INDEX variant_qual ON variant (qual);
-CREATE INDEX variant_gnomad_af ON variant (gnomad_af);
 CREATE INDEX call_phase_set ON call (phase_set) WHERE phase_set IS NOT NULL;
 """
 
@@ -98,7 +97,7 @@ def _create(path: Path) -> sqlite3.Connection:
     connection = sqlite3.connect(path)
     connection.executescript("PRAGMA journal_mode = OFF; PRAGMA synchronous = OFF; PRAGMA temp_store = FILE;"
                              "PRAGMA cache_size = -16000;")
-    connection.executescript(TABLES)
+    connection.executescript(TABLES + ORDER_TABLE)
     return connection
 
 
@@ -164,12 +163,19 @@ def _columns_with_data(connection: sqlite3.Connection) -> List[str]:
     return found
 
 
-def _source_meta(dataset: Dataset, file: VcfFile, max_length: int) -> Dict[str, str]:
+def describe_source(dataset: Dataset, file: VcfFile, max_length: int) -> Dict[str, str]:
     """Everything the index depends on. If any of it changes, the index has to be built again."""
     stat = file.path.stat()
     return {"schema_version": str(SCHEMA_VERSION), "base": dataset.base, "flavor": str(file.flavor),
             "build": str(file.build), "analysis": str(dataset.analysis), "max_variant_length": str(max_length),
             "source_name": file.path.name, "source_size": str(stat.st_size), "source_mtime_ns": str(stat.st_mtime_ns)}
+
+
+def is_up_to_date(meta: Mapping[str, Optional[str]], roles: Iterable[Tuple[str, Optional[str]]], dataset: Dataset,
+                  source_meta: Mapping[str, str]) -> bool:
+    """Whether an index with this `meta` table and these (sample, role) pairs matches the source as it is now."""
+    is_same_source = all(meta.get(key) == value for key, value in source_meta.items())
+    return is_same_source and all(role == dataset.sample_roles.get(name) for name, role in roles)
 
 
 def _is_current(path: Path, dataset: Dataset, source_meta: Dict[str, str]) -> bool:
@@ -181,22 +187,23 @@ def _is_current(path: Path, dataset: Dataset, source_meta: Dict[str, str]) -> bo
             roles = connection.execute("SELECT name, role FROM sample").fetchall()
     except sqlite3.Error:
         return False
-    is_same_source = all(meta.get(key) == value for key, value in source_meta.items())
-    return is_same_source and all(role == dataset.sample_roles.get(name) for name, role in roles)
+    return is_up_to_date(meta, roles, dataset, source_meta)
 
 
 def _finish(connection: sqlite3.Connection, dataset: Dataset, reader: VcfReader, meta: Dict[str, str]) -> None:
-    """Fill the small tables, then create the SQL indexes."""
+    """Fill the small tables, then create the SQL indexes and the sort orders."""
     samples = [(idx, name, dataset.sample_roles.get(name)) for idx, name in enumerate(reader.samples)]
     connection.executemany("INSERT INTO sample VALUES (?, ?, ?)", samples)
     connection.executemany("INSERT INTO skipped VALUES (?, ?)", sorted(reader.skipped.items()))
+    columns_with_data = _columns_with_data(connection)
     details = {"annotation_source": reader.annotation.source if reader.annotation else None,
-               "columns_with_data": json.dumps(_columns_with_data(connection)),
+               "columns_with_data": json.dumps(columns_with_data),
                "malformed_examples": json.dumps(reader.malformed),
                "created": datetime.now(UTC).isoformat(timespec="seconds")}
     connection.executemany("INSERT INTO meta VALUES (?, ?)", [*meta.items(), *details.items()])
     connection.executescript(SQL_INDEXES)
     connection.executescript("PRAGMA analysis_limit = 1000; ANALYZE;")
+    write_orders(connection, meta["flavor"] != Flavor.PRIORITIZED, columns_with_data)
     connection.commit()
 
 
@@ -218,6 +225,8 @@ def _build(dataset: Dataset, file: VcfFile, work_dir: Path, source_meta: Dict[st
             connection = _copy_sorted(unsorted_path, path)
             connection.executemany("INSERT INTO contig VALUES (?, ?, ?, ?)", contigs.rows.values())
         meta = {**source_meta, "row_count": str(row_count)}
+        if row_count >= PROGRESS_INTERVAL:
+            report(f"{file.path.name}: {row_count} rows read, storing the sort orders")
         _finish(connection, dataset, reader, meta)
     finally:
         connection.close()
@@ -238,13 +247,13 @@ def build_index(dataset: Dataset, file: VcfFile, index_dir: Path, max_length: in
     target = index_path(index_dir, dataset.base, file.flavor)
     start = time.monotonic()
     try:
-        source_meta = _source_meta(dataset, file, max_length)
+        source_meta = describe_source(dataset, file, max_length)
         if not force and _is_current(target, dataset, source_meta):
             return BuildResult(target, False)
         index_dir.mkdir(parents=True, exist_ok=True)
         with tempfile.TemporaryDirectory(prefix=".building-", dir=index_dir) as work_dir:
             path, row_count, reader = _build(dataset, file, Path(work_dir), source_meta, max_length, report)
-            if _source_meta(dataset, file, max_length) != source_meta:
+            if describe_source(dataset, file, max_length) != source_meta:
                 message = "the file has changed while it was being read"
                 raise IndexBuildError(message)
             _sync(path)
