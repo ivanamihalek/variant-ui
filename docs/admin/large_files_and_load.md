@@ -1,6 +1,6 @@
 # Large files and server load
 
-Notes for whoever runs the server. For the settings see the [README](../../README.md), for problems with the contents of VCF
+Notes for whoever runs the server. For the settings see [setup.md](../dev/setup.md#settings), for problems with the contents of VCF
 files see [indexing_notes.md](indexing_notes.md), and for all measurements see [api.md](../dev/api.md#measurements).
 
 ## Indexing in the background

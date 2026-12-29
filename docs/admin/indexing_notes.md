@@ -1,6 +1,6 @@
 # Indexing: what to know about your VCF files
 
-Notes for whoever adds datasets and runs `variant-ui index`. For the basic usage see the [README](../../README.md), and
+Notes for whoever adds datasets and runs `variant-ui index`. For the basic usage see [adding_datasets.md](../dev/adding_datasets.md), and
 for the database itself see [index_schema.md](../dev/index_schema.md).
 
 ## Allele depths or VAF are empty

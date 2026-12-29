@@ -1,10 +1,15 @@
 <script lang="ts">
+  import { formatPlace, placeOfTerm, type HelpPlace } from '../help/helpIndex'
   import { GLOSSARY } from './glossary'
   import { placeBeside } from './placement'
   import { TOOLTIP_ID, tipState } from './tip.svelte'
 
+  let { onLearnMore }: { onLearnMore: (place: HelpPlace) => void } = $props()
+
   let box: HTMLDivElement
   const open = $derived(tipState.open)
+  const place = $derived(open && placeOfTerm(open.terms[0]!))
+  const hasKey = $derived(open !== null && tipState.termForKey !== null)
 
   $effect(() => {
     if (!open) {
@@ -13,10 +18,10 @@
     }
     // in the top layer, so that no scrolling part of the page can cut it off
     if (!box.matches(':popover-open')) box.showPopover()
-    place(open.anchor)
+    moveTo(open.anchor)
   })
 
-  function place(anchor: Element): void {
+  function moveTo(anchor: Element): void {
     box.style.maxHeight = 'none'
     const { width, height } = box.getBoundingClientRect()
     const view = { width: document.documentElement.clientWidth, height: document.documentElement.clientHeight }
@@ -34,11 +39,20 @@
     tipState.hide()
   }
 
+  function onLink(event: MouseEvent): void {
+    // other clicks open a new tab
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || !place) return
+    event.preventDefault()
+    const target = place
+    tipState.hide()
+    onLearnMore(target)
+  }
+
   function onScroll(event: Event): void {
     if (!open || event.target === box) return
     const { top, bottom } = open.anchor.getBoundingClientRect()
     const isInWindow = bottom > 0 && top < document.documentElement.clientHeight
-    if (tipState.isFocused && isInWindow) place(open.anchor)
+    if (tipState.isFocused && isInWindow) moveTo(open.anchor)
     else tipState.close()
   }
 </script>
@@ -53,5 +67,10 @@
       <p><strong>{entry.term}.</strong> {entry.short}</p>
       <p class="muted">{entry.long}</p>
     {/each}
+    {#if place}
+      <!-- pressing the mouse button must not move the focus, which would close the tooltip before the click -->
+      <p><a href={formatPlace(place)} onmousedown={(event) => event.preventDefault()} onclick={onLink}>Learn more</a>
+        {#if hasKey}<span class="muted">(or press ?)</span>{/if}</p>
+    {/if}
   {/if}
 </div>

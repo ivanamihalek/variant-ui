@@ -2,6 +2,7 @@
 
 import type { Flavor } from './api'
 import { parseFilters, writeFilters, type Filters } from './filters/filters'
+import { formatPlace, parsePlace, type HelpPlace } from './help/helpIndex'
 import { parseSort, type Sort } from './table/sorting'
 
 export interface VariantsRoute {
@@ -20,7 +21,7 @@ export interface VariantsRoute {
   variant: number | null
 }
 
-export type Route = { page: 'datasets' } | { page: 'unknown' } | VariantsRoute
+export type Route = { page: 'datasets' } | { page: 'unknown' } | ({ page: 'help' } & HelpPlace) | VariantsRoute
 
 const FLAVORS: readonly string[] = ['raw', 'annotated', 'prioritized'] satisfies Flavor[]
 
@@ -32,6 +33,8 @@ function positiveInteger(text: string | null): number | null {
 /** Values that make no sense are ignored. */
 export function parseRoute(url: URL): Route {
   if (url.pathname === '/') return { page: 'datasets' }
+  const place = parsePlace(url)
+  if (place) return { page: 'help', ...place }
   const query = url.searchParams
   const dataset = query.get('dataset')
   if (url.pathname !== '/variants' || !dataset) return { page: 'unknown' }
@@ -49,6 +52,7 @@ export function parseRoute(url: URL): Route {
 }
 
 export function formatRoute(route: Route): string {
+  if (route.page === 'help') return formatPlace(route)
   if (route.page !== 'variants') return '/'
   const query = new URLSearchParams({ dataset: route.dataset })
   if (route.flavor) query.set('flavor', route.flavor)

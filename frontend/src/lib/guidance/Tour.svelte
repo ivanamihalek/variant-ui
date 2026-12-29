@@ -10,7 +10,7 @@
       text: 'Every row is one variant. Click the name of a column to sort by it, and scroll to see more.' },
     { target: 'mode', title: 'Explanations',
       text: 'Point at a column, a filter, or a word with a dotted line to see what it means. With the keyboard, use Tab, ' +
-        'and Escape to close the explanation.' },
+        'and Escape to close the explanation. “Help” at the top, or the ? key, opens the whole guide.' },
     { target: 'filters', title: 'Filters',
       text: 'Show only the variants that interest you, for example those of one gene. The filters in use are always listed, ' +
         'and can be removed one by one.' },

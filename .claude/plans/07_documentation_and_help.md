@@ -107,4 +107,26 @@ Run in `frontend/`: `npm run check`, `npm run test`, `npx playwright test e2e/he
 
 ## Departures from the plan
 
-_To be filled in on completion._
+**Changes and additions**
+- **New development dependency:** `marked`. `frontend/helpPlugin.ts` uses it to turn `docs/user/*.md` into HTML during the build; it is
+  not sent to the browser. A malformed topic or link stops the build.
+- More modules than listed: `helpPlugin.ts` and `lib/help/helpTexts.ts` (texts, glossary page, search), which is loaded only when help
+  is first opened (17 kB compressed). `helpIndex.ts` has only the topics and what leads to them.
+- The glossary is a topic without a file: `/help/glossary`, with an address for each term, as in `/help/glossary#vaf`.
+- The drawer is modal: the page behind it cannot change while it is open, and the browser restores the focus.
+- With the details open, help opens at "Variant details"; otherwise at the topic of the mode.
+- `?` on a word with the keyboard focus opens the topic of this word, since the link in a tooltip cannot be reached with Tab.
+- "Open as full page" opens a new tab, so that the table stays where it is.
+- The help page itself has no Help button, and `?` does nothing there.
+- `Variants.svelte` tells `App.svelte` the type of analysis (`onAnalysis`). The tour mentions the help.
+- The table of settings moved from `README.md` to `setup.md`, and the links in `docs/admin/` with it. The existing notes in `docs/admin/`
+  are linked, not repeated.
+
+**Limitations**
+- The synthetic example datasets have no phased variants, so the example in `phasing.md` is a small table in the text.
+- The settings for a weak server in `setup.md` are derived from the design, not measured (step 9).
+- Going back to an earlier help page shows its top or heading, not the exact place to which it had been scrolled.
+- The texts have not been read by a student or a geneticist.
+
+**Failures to reproduce or implement:** none. `setup.md` and `adding_datasets.md` were followed in a fresh clone with the changes of this
+step, except for the installation of uv, Node.js and the browsers, which were there already.

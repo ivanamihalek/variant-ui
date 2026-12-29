@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount, tick, type Snippet } from 'svelte'
-  import { ApiError, errorText, isAbort, type ApiClient, type BusyNotice, type DatasetSummary, type Flavor,
+  import { ApiError, errorText, isAbort, type Analysis, type ApiClient, type BusyNotice, type DatasetSummary, type Flavor,
            type IndexDetails, type RowsQuery } from '../lib/api'
   import { ANALYSIS_LABELS, buildLabel, fileToOpen, FLAVOR_LABELS, STATE_NOTES } from '../lib/datasets'
   import { skippedText } from '../lib/details/describe'
@@ -25,8 +25,10 @@
     route: VariantsRoute
     /** gives the content of the panel on the right, or null to close it */
     onPanel: (content: Snippet | null) => void
+    /** gives the type of analysis when it is known, so that help opens at the right topic */
+    onAnalysis: (analysis: Analysis | null) => void
   }
-  let { api, router, route, onPanel }: Props = $props()
+  let { api, router, route, onPanel, onAnalysis }: Props = $props()
 
   /** Longer waits get an explanation. */
   const SLOW_MS = 1000
@@ -97,6 +99,11 @@
   $effect(() => {
     onPanel(isPanelOpen ? panel : null)
     return () => onPanel(null)
+  })
+
+  $effect(() => {
+    onAnalysis(details?.analysis ?? null)
+    return () => onAnalysis(null)
   })
 
   $effect(() => {

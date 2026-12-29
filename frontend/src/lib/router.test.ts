@@ -6,6 +6,8 @@ const parse = (path: string) => parseRoute(new URL(path, 'http://localhost'))
 
 test.each<Route>([
   { page: 'datasets' },
+  { page: 'help', topic: 'phasing', anchor: null },
+  { page: 'help', topic: 'glossary', anchor: 'vaf' },
   variantsRoute('germline.demo'),
   { ...variantsRoute('a &=ä%/', 'raw'), sort: { column: 'gene', descending: true }, row: 1199, variant: 7 },
   { ...variantsRoute('x', 'prioritized'), sort: { column: 'qual', descending: false } },
@@ -21,4 +23,5 @@ test('ignores nonsense', () => {
   expect(parse('/variants?dataset=x&flavor=best&sort=drop&row=-4&variant=1e3')).toEqual(variantsRoute('x'))
   expect(parse('/variants')).toEqual({ page: 'unknown' })
   expect(parse('/elsewhere')).toEqual({ page: 'unknown' })
+  expect(parse('/help/elsewhere')).toEqual({ page: 'unknown' })
 })

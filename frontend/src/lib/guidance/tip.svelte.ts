@@ -1,6 +1,7 @@
 /** Opens the tooltip, of which there is only one at a time. It is drawn by Tooltip.svelte. */
 
 import type { Attachment } from 'svelte/attachments'
+import { acceptsText } from '../help/helpIndex'
 import type { TermId } from './glossary'
 
 const HOVER_DELAY_MS = 350
@@ -56,6 +57,11 @@ class TipState {
   /** Whether it was opened with the keyboard, which may scroll the page to the anchor. */
   get isFocused(): boolean {
     return this.open !== null && this.open.anchor.contains(document.activeElement)
+  }
+
+  /** The first term, if the keyboard opened it and typing does not go into a field. For the `?` key. */
+  get termForKey(): TermId | null {
+    return this.isFocused && !acceptsText(document.activeElement) ? this.open!.terms[0]! : null
   }
 
   leave(): void {

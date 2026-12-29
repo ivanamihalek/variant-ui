@@ -16,7 +16,7 @@ step's file. When a step is finished, set its status here to "done".
 | 4  | `04_sort_orders_and_load_limits.md` | Sort orders stored while indexing; a flood of searches cannot block pages | done    |
 | 5  | `05_ui_shell_and_table.md`       | Browser UI: dataset picker and smooth table of up to millions of rows       | done    |
 | 6  | `06_details_modes_guidance.md`   | Side panel, germline/somatic modes, filters, prioritize button, tooltips    | done    |
-| 7  | `07_documentation_and_help.md`   | User docs, viewable from any page in the UI; developer docs                 | pending |
+| 7  | `07_documentation_and_help.md`   | User docs, viewable from any page in the UI; developer docs                 | done    |
 | 8  | `08_extension_hooks.md`          | Gene page and documented hooks for larger variants, neighborhood, structure | pending |
 | 9  | `09_scale_and_deployment.md`     | Performance at WGS scale, browser tests, deployment with access control     | pending |
 
@@ -61,12 +61,4 @@ Prerequisite: Node.js 24 or 26 (installed with nvm on the development machine), 
 
 ## To-do after the first round
 
-Step 7 moves this list to `docs/dev/todo.md`, which then becomes the maintained copy.
-
-- Depth and quality in neighboring regions, from BAM/CRAM or gVCF
-- Our own offline annotation, writing `<base>.annotated.vcf`
-- Our own offline prioritization, writing `<base>.prioritized.vcf`
-- Variants longer than 10 nucleotides, copy number variants and structural variants
-- Protein structure view
-- All transcripts per variant (the first round keeps one)
-- Stopping a search when the browser that asked for it has gone away
+The list is maintained in `docs/dev/todo.md`.
