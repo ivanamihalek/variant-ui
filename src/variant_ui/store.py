@@ -17,7 +17,7 @@ from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple
 from variant_ui.catalog import META_SUFFIX, discover_datasets, split_name
 from variant_ui.index_builder import SCHEMA_VERSION, describe_source, index_path, is_up_to_date
 from variant_ui.models import Dataset, Flavor, SampleRole
-from variant_ui.sort_orders import Order, read_order
+from variant_ui.sort_orders import NO_SAMPLE, Order, read_order
 from variant_ui.vcf_reader import CallRow, VariantRow
 
 logger = logging.getLogger(__name__)
@@ -28,9 +28,12 @@ CATALOG_INTERVAL = 2.0
 MAX_OPEN_PER_THREAD = 4
 OPEN_ATTEMPTS = 5
 
-ROW_COLUMNS: Tuple[str, ...] = ("id", "contig", *VariantRow._fields, *CallRow._fields)
+# of the matched normal, next to the call of the chosen sample
+NORMAL_COLUMNS: Dict[str, str] = {"normal_depth": "depth", "normal_vaf": "vaf"}
+ROW_COLUMNS: Tuple[str, ...] = ("id", "contig", *VariantRow._fields, *CallRow._fields, *NORMAL_COLUMNS)
 VARIANT_SQL = f"v.id, k.name AS contig, {', '.join(f'v.{column}' for column in VariantRow._fields)}"
 CALL_SQL = ", ".join(f"c.{column}" for column in CallRow._fields)
+NORMAL_SQL = ", ".join(f"n.{column} AS {name}" for name, column in NORMAL_COLUMNS.items())
 
 # file number, size and modification time
 Identity = Tuple[int, int, int]
@@ -86,6 +89,11 @@ class IndexInfo:
         tumors = (sample for sample in self.samples if sample.role == SampleRole.TUMOR)
         return next(tumors, self.samples[0] if self.samples else None)
 
+    @property
+    def normal_sample(self) -> Optional[Sample]:
+        """The first normal sample, if it is known which one that is."""
+        return next((sample for sample in self.samples if sample.role == SampleRole.NORMAL), None)
+
 
 @dataclass(frozen=True)
 class OpenIndex:
@@ -98,9 +106,13 @@ class OpenIndex:
 
     def _rows(self, condition: str, values: Sequence[int], sample_idx: int) -> List[Tuple[Any, ...]]:
         # CROSS JOIN makes SQLite start from the ids, and not from the contigs
-        sql = (f"SELECT {VARIANT_SQL}, {CALL_SQL} FROM variant v CROSS JOIN contig k ON k.id = v.contig_id "
-               f"LEFT JOIN call c ON c.variant_id = v.id AND c.sample_idx = ? WHERE {condition} ORDER BY v.id")
-        return self.connection.execute(sql, (sample_idx, *values)).fetchall()
+        sql = (f"SELECT {VARIANT_SQL}, {CALL_SQL}, {NORMAL_SQL} FROM variant v "
+               "CROSS JOIN contig k ON k.id = v.contig_id "
+               "LEFT JOIN call c ON c.variant_id = v.id AND c.sample_idx = ? "
+               f"LEFT JOIN call n ON n.variant_id = v.id AND n.sample_idx = ? WHERE {condition} ORDER BY v.id")
+        normal = self.info.normal_sample
+        normal_idx = normal.idx if normal else NO_SAMPLE
+        return self.connection.execute(sql, (sample_idx, normal_idx, *values)).fetchall()
 
     def rows_in_range(self, first_id: int, last_id: int, sample_idx: int) -> List[Tuple[Any, ...]]:
         return self._rows("v.id BETWEEN ? AND ?", (first_id, last_id), sample_idx)

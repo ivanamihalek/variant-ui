@@ -137,6 +137,19 @@ def test_sample_of_rows(settings: Settings, client: TestClient, example_dir: Pat
         assert {key: row[key] for key in call if key in row} == {key: call[key] for key in call if key in row}
 
 
+def test_normal_of_rows(settings: Settings, client: TestClient, example_dir: Path) -> None:
+    build_all(settings)
+    url = "/api/datasets/tumor_normal/annotated"
+    [normal] = [call for call in get(client, f"{url}/variants/3")["calls"] if call["role"] == "normal"]
+    for parameters in ({}, {"sample": "PT1_N"}, {"sort": "position", "descending": True, "limit": 500}):
+        page = get(client, f"{url}/rows", **parameters)
+        rows = [dict(zip(page["columns"], row)) for row in page["rows"]]
+        [row] = [row for row in rows if row["id"] == 3]
+        assert (row["normal_depth"], row["normal_vaf"]) == (normal["depth"], normal["vaf"])
+    page = get(client, "/api/datasets/germline.demo/raw/rows")
+    assert {row[page["columns"].index("normal_depth")] for row in page["rows"]} == {None}
+
+
 def test_no_samples(settings: Settings, client: TestClient) -> None:
     write_vcf(settings.vcf_dir / "x.vcf", samples=())
     build_all(settings)

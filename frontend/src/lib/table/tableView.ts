@@ -1,6 +1,6 @@
 /** The rows behind the table in their current order, wherever they are sorted. Does not depend on the DOM or Svelte. */
 
-import type { BusyNotice, Flavor, RequestOptions, Row, RowPage } from '../api'
+import type { BusyNotice, Flavor, RequestOptions, Row, RowPage, RowsQuery } from '../api'
 import { BLOCK_SIZE, BlockCache } from './blockCache'
 import { canSortInBrowser, isSameSort, sortRows, type Sort } from './sorting'
 
@@ -13,6 +13,8 @@ export interface PageRequest {
   offset: number
   limit: number
   sort: Sort | null
+  /** filters and sample, as parameters of the API */
+  filters?: RowsQuery
 }
 
 export interface TableViewOptions {
@@ -21,6 +23,7 @@ export interface TableViewOptions {
   /** the number of rows, as far as known; a filtered result may have fewer */
   expectedTotal: number
   sort: Sort | null
+  filters?: RowsQuery
   /** the first row to be shown */
   row: number
   fetchPage: (page: PageRequest, options: RequestOptions) => Promise<RowPage>
@@ -41,6 +44,8 @@ export class TableView {
   revision = 0
   private loadError: unknown = null
   private shownSort: Sort | null = null
+  private filters: RowsQuery | undefined
+  private shownFilters: RowsQuery | undefined
   private cache: BlockCache | null = null
   /** the whole result, in the order shown */
   private whole: Row[] | null = null
@@ -50,6 +55,7 @@ export class TableView {
 
   constructor(private readonly options: TableViewOptions) {
     this.sort = options.sort
+    this.filters = options.filters
     this.total = options.expectedTotal
     void this.load(options.row)
   }
@@ -66,15 +72,38 @@ export class TableView {
     this.cache?.show(first, last, prefetch)
   }
 
+  /** Where a variant is, if that can be told without asking the server. */
+  indexOf(id: number): number | null {
+    if (this.whole) {
+      const index = this.whole.findIndex((row) => row[this.columns.indexOf('id')] === id)
+      return index < 0 ? null : index
+    }
+    // ids are numbered in the order of the file
+    const isWholeFile = this.shownSort === null && this.total === this.options.expectedTotal
+    return this.cache && isWholeFile ? id - 1 : null
+  }
+
+  /** Ask the server at once, so the caller has to wait for a pause in typing. The old rows stay until then. */
+  setFilters(filters: RowsQuery): void {
+    this.filters = filters
+    this.cancelLoad()
+    this.busy = null
+    this.isLoading = true
+    this.cache?.pause()
+    void this.load(0)
+    this.options.onChange()
+  }
+
   /** Sort in the browser at once if possible, else ask the server after a pause without further changes. */
   setSort(sort: Sort | null): void {
     this.sort = sort
     this.cancelLoad()
     this.loadError = null
     this.busy = null
-    if (this.whole && canSortInBrowser(sort, this.options.flavor)) {
+    const isSameRows = this.filters === this.shownFilters
+    if (this.whole && isSameRows && canSortInBrowser(sort, this.options.flavor)) {
       this.showWhole(sortRows(this.whole, this.columns, sort))
-    } else if (this.revision > 0 && isSameSort(sort, this.shownSort)) {
+    } else if (this.revision > 0 && isSameRows && isSameSort(sort, this.shownSort)) {
       this.isLoading = false
       this.cache?.resume()
     } else {
@@ -111,19 +140,20 @@ export class TableView {
     const request = new AbortController()
     this.request = request
     this.loadError = null
-    const sort = this.sort
+    const { sort, filters } = this
+    const isTotalKnown = this.revision > 0 && filters === this.shownFilters
+    const expectedTotal = isTotalKnown ? this.total : this.options.expectedTotal
     try {
-      if (this.total > MAX_ROWS_IN_BROWSER) {
-        const offset = Math.floor(Math.min(row, this.total - 1) / BLOCK_SIZE) * BLOCK_SIZE
-        const page = await this.fetch({ offset, limit: BLOCK_SIZE, sort }, request.signal)
+      if (expectedTotal > MAX_ROWS_IN_BROWSER) {
+        const offset = Math.floor(Math.min(row, expectedTotal - 1) / BLOCK_SIZE) * BLOCK_SIZE
+        const page = await this.fetch({ offset, limit: BLOCK_SIZE, sort, filters }, request.signal)
         if (this.request !== request) return
-        this.total = page.total
         if (page.total > MAX_ROWS_IN_BROWSER) {
-          this.showBlocks(sort, page)
+          this.showBlocks(page)
           return
         }
       }
-      const rows = await this.fetchWhole(sort, request)
+      const rows = await this.fetchWhole(request)
       if (this.request === request) this.showWhole(rows)
     } catch (error) {
       if (this.request !== request) return
@@ -139,15 +169,17 @@ export class TableView {
   }
 
   /** One page after the other, in the order given by the server. */
-  private async fetchWhole(sort: Sort | null, request: AbortController): Promise<Row[]> {
+  private async fetchWhole(request: AbortController): Promise<Row[]> {
+    const { sort, filters } = this
     const rows: Row[] = []
+    let total = 0
     do {
-      const page = await this.fetch({ offset: rows.length, limit: LARGEST_PAGE, sort }, request.signal)
+      const page = await this.fetch({ offset: rows.length, limit: LARGEST_PAGE, sort, filters }, request.signal)
       if (this.request !== request) return []
-      this.total = page.total
+      total = page.total
       if (page.rows.length === 0) break
       rows.push(...page.rows)
-    } while (rows.length < this.total)
+    } while (rows.length < total)
     return rows
   }
 
@@ -159,12 +191,14 @@ export class TableView {
     this.finish()
   }
 
-  private showBlocks(sort: Sort | null, page: RowPage): void {
+  private showBlocks(page: RowPage): void {
+    const { sort, filters } = this
     this.cache?.dispose()
     this.whole = null
+    this.total = page.total
     this.cache = new BlockCache({
       total: page.total,
-      fetchBlock: async (offset, limit, signal) => (await this.fetch({ offset, limit, sort }, signal)).rows,
+      fetchBlock: async (offset, limit, signal) => (await this.fetch({ offset, limit, sort, filters }, signal)).rows,
       onChange: this.options.onChange,
     })
     this.cache.put(page.offset, page.rows)
@@ -173,6 +207,7 @@ export class TableView {
 
   private finish(): void {
     this.shownSort = this.sort
+    this.shownFilters = this.filters
     this.isLoading = false
     this.revision++
   }

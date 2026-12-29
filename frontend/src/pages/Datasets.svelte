@@ -2,6 +2,8 @@
   import { onMount } from 'svelte'
   import { errorText, isAbort, type ApiClient, type BusyNotice, type DatasetSummary } from '../lib/api'
   import { ANALYSIS_LABELS, buildLabel, canOpen, fileToOpen, FLAVOR_LABELS, STATE_NOTES } from '../lib/datasets'
+  import { tip } from '../lib/guidance/tip.svelte'
+  import { MODES } from '../lib/modes'
   import { formatRoute, variantsRoute, type Router } from '../lib/router'
 
   let { api, router }: { api: ApiClient; router: Router } = $props()
@@ -33,8 +35,8 @@
   <h2>{dataset.title}</h2>
   {#if dataset.description}<p>{dataset.description}</p>{/if}
   <p class="badges">
-    <span class="badge">{buildLabel(dataset.build)}</span>
-    <span class="badge">{ANALYSIS_LABELS[dataset.analysis]}</span>
+    <span class="badge" {@attach tip(dataset.build === 'unknown' ? 'build_unknown' : 'build')}>{buildLabel(dataset.build)}</span>
+    <span class="badge" {@attach tip(MODES[dataset.analysis].term)}>{ANALYSIS_LABELS[dataset.analysis]}</span>
   </p>
   <p class="muted">Files:</p>
   <ul class="files">

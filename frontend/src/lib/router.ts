@@ -1,6 +1,7 @@
 /** The state of the page as a URL, so that it can be shared as a link. */
 
 import type { Flavor } from './api'
+import { parseFilters, writeFilters, type Filters } from './filters/filters'
 import { parseSort, type Sort } from './table/sorting'
 
 export interface VariantsRoute {
@@ -9,6 +10,10 @@ export interface VariantsRoute {
   /** null for the preferred one */
   flavor: Flavor | null
   sort: Sort | null
+  /** null for the filters that the type of analysis has by default */
+  filters: Filters | null
+  /** null for the default one */
+  sample: string | null
   /** the first visible row, from 0; the URL counts from 1 */
   row: number
   /** id of the selected variant */
@@ -36,6 +41,8 @@ export function parseRoute(url: URL): Route {
     dataset,
     flavor: flavor !== null && FLAVORS.includes(flavor) ? (flavor as Flavor) : null,
     sort: parseSort(query.get('sort'), query.get('descending')),
+    filters: parseFilters(query),
+    sample: query.get('sample') || null,
     row: (positiveInteger(query.get('row')) ?? 1) - 1,
     variant: positiveInteger(query.get('variant')),
   }
@@ -49,13 +56,15 @@ export function formatRoute(route: Route): string {
     query.set('sort', route.sort.column)
     if (route.sort.descending) query.set('descending', 'true')
   }
+  if (route.sample !== null) query.set('sample', route.sample)
+  if (route.filters !== null) writeFilters(route.filters, query)
   if (route.row > 0) query.set('row', String(route.row + 1))
   if (route.variant !== null) query.set('variant', String(route.variant))
   return `/variants?${query}`
 }
 
 export function variantsRoute(dataset: string, flavor: Flavor | null = null): VariantsRoute {
-  return { page: 'variants', dataset, flavor, sort: null, row: 0, variant: null }
+  return { page: 'variants', dataset, flavor, sort: null, filters: null, sample: null, row: 0, variant: null }
 }
 
 export class Router {

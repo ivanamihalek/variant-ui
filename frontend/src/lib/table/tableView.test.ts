@@ -158,6 +158,57 @@ test('notices a rebuilt index', async () => {
   expect(onRebuilt).toHaveBeenCalledTimes(1)
 })
 
+test('new filters replace the rows, and keep the order', async () => {
+  const { view, pages, server } = setUp(5_000_000, { sort: QUAL })
+  await wait()
+  pages.length = 0
+  const { revision } = view
+  server.total = 700
+  view.setFilters({ gene: 'A' })
+  expect(view).toMatchObject({ isLoading: true, revision, total: 5_000_000 })
+  await wait()
+  expect(view).toMatchObject({ isLoading: false, revision: revision + 1, total: 700 })
+  expect(pages.map(({ limit, sort, filters }) => [limit, sort, filters])).toEqual(
+    [200, 500, 500].map((limit) => [limit, QUAL, { gene: 'A' }]))
+  server.total = 5_000_000
+  view.setFilters({})
+  await wait()
+  expect(view.total).toBe(5_000_000)
+})
+
+test('a click on a header while a filter is loading does not bring back the old rows', async () => {
+  const { view, pages, server } = setUp(300)
+  await wait()
+  server.total = 20
+  view.setFilters({ gene: 'A' })
+  view.setSort(QUAL)
+  expect(view.isLoading).toBe(true)
+  await wait(SORT_DELAY_MS + 200)
+  expect(pages.at(-1)).toMatchObject({ sort: QUAL, filters: { gene: 'A' } })
+  expect(view.total).toBe(20)
+})
+
+test('a refused filter leaves the old rows, and the next one is tried', async () => {
+  const { view, server } = setUp(300)
+  await wait()
+  server.error = new ApiError(422, 'region: wrong')
+  view.setFilters({ region: 'x' })
+  await wait()
+  expect(view).toMatchObject({ error: server.error, isLoading: false, total: 300 })
+  server.error = null
+  view.setFilters({})
+  await wait()
+  expect(view.error).toBeNull()
+})
+
+test('finds a variant if it can', async () => {
+  const small = setUp(300, { sort: QUAL }).view
+  const large = setUp(5_000_000).view
+  const sorted = setUp(5_000_000, { sort: QUAL }).view
+  await wait()
+  expect([small.indexOf(300), small.indexOf(301), large.indexOf(12), sorted.indexOf(12)]).toEqual([0, null, 11, null])
+})
+
 test('an empty table is not an error', async () => {
   const { view } = setUp(0)
   await wait()

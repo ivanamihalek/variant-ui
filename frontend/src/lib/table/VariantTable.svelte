@@ -1,6 +1,8 @@
 <script lang="ts">
   import { onMount, untrack } from 'svelte'
   import type { Row } from '../api'
+  import { tip } from '../guidance/tip.svelte'
+  import Term from '../guidance/Term.svelte'
   import { FrameMeter } from './adaptive'
   import { makeGetter, type Column } from './columns'
   import { ROW_HEIGHT, ScrollMap, type RowRange } from './scroll'
@@ -47,6 +49,8 @@
   let frameRequest = 0
   let lastMoved = 0
   let isPlaced = false
+  /** the row to select as soon as it is loaded */
+  let awaited: number | null = null
 
   const total = $derived((void version, view.total))
   const sort: Sort | null = $derived((void version, view.sort))
@@ -86,12 +90,6 @@
     if (!column.sort) return undefined
     if (sort?.column !== column.sort) return 'none'
     return sort.descending ? 'descending' : 'ascending'
-  }
-
-  function sortHint(column: Column): string {
-    const current = ariaSort(column)
-    const next = current === 'none' ? 'Sort ascending' : current === 'ascending' ? 'Sort descending' : 'Back to file order'
-    return `${column.label}. Click: ${next.toLowerCase()}`
   }
 
   // --- position ---
@@ -172,18 +170,31 @@
     moveTo(map.topOfRow(active))
   }
 
+  export function focus(): void {
+    scroller.focus({ preventScroll: true })
+  }
+
   // --- keyboard and mouse ---
 
   function moveActive(index: number, target: number): void {
     active = Math.max(0, Math.min(total - 1, index))
     glideTo = null
     moveTo(map.reveal(map.clamp(target), active))
+    // once a variant is selected, its details follow the keyboard
+    if (selectedId !== null) select(active)
+  }
+
+  /** The active row, else the selected one, if it can be seen. */
+  function currentRow(): number | null {
+    const isVisible = (index: number) => index >= firstVisible && index <= lastVisible
+    if (active !== null) return isVisible(active) ? active : null
+    if (selectedId === null) return null
+    return indexes.find((index) => isVisible(index) && view.row(index)?.[idPosition] === selectedId) ?? null
   }
 
   function onKeydown(event: KeyboardEvent): void {
     if (total === 0 || event.altKey || event.metaKey) return
-    const isVisible = active !== null && active >= firstVisible && active <= lastVisible
-    const current = isVisible ? active! : null
+    const current = currentRow()
     const page = map.rowsPerPage
     switch (event.key) {
       case 'ArrowDown':
@@ -219,6 +230,7 @@
   function select(index: number): void {
     const id = view.row(index)?.[idPosition]
     // while another order is loading, the rows are still the old ones, but their ids are right
+    awaited = typeof id === 'number' ? null : index
     if (typeof id === 'number') onSelect(id)
   }
 
@@ -232,9 +244,17 @@
   // --- reactions ---
 
   $effect(() => {
+    void version
+    untrack(() => {
+      if (awaited !== null && view.row(awaited) !== undefined) select(awaited)
+    })
+  })
+
+  $effect(() => {
     // a new order starts at the top; the first one starts where the URL says
     if (revision > 1) untrack(() => {
       active = null
+      awaited = null
       glideTo = null
       moveTo(0)
     })
@@ -281,18 +301,18 @@
      bind:this={scroller} onscroll={onScroll} onkeydown={onKeydown} onclick={onClick}>
   <div role="presentation" style:height="{map.domHeight + HEADER_HEIGHT}px" style:min-width="{width}px">
     <div class="stage" role="presentation" style:height="{boxHeight}px">
-      <div class="table-header" role="row" aria-rowindex={1} style:height="{HEADER_HEIGHT}px"
+      <div class="table-header" role="row" data-tour="header" aria-rowindex={1} style:height="{HEADER_HEIGHT}px"
            style:grid-template-columns={grid}>
         {#each columns as column, i (column.id)}
           <div role="columnheader" aria-colindex={i + 1} aria-sort={ariaSort(column)} class={{ numeric: column.isNumeric }}>
             {#if column.sort}
               {const name = $derived(column.sort)}
-              <button type="button" title={sortHint(column)} onclick={() => onSort(name)}>
+              <button type="button" {@attach tip(column.term, 'sorting')} onclick={() => onSort(name)}>
                 {column.label}<span class="arrow" aria-hidden="true"
                 >{sort?.column !== name ? '↕' : sort.descending ? '▼' : '▲'}</span>
               </button>
             {:else}
-              <span>{column.label}</span>
+              <Term id={column.term}>{column.label}</Term>
             {/if}
           </div>
         {/each}

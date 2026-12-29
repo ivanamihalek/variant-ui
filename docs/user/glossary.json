@@ -1,0 +1,356 @@
+{
+  "location": {
+    "id": "location",
+    "term": "Location",
+    "short": "Chromosome and position of the variant.",
+    "long": "Positions are counted from 1 along the chromosome, and depend on the genome build. For insertions and deletions, the VCF file gives the base just before the change."
+  },
+  "change": {
+    "id": "change",
+    "term": "REF>ALT",
+    "short": "The bases in the reference genome, and what this sample has instead.",
+    "long": "A>G means that the reference has A and the variant has G. Insertions and deletions include one unchanged base in front, so GTA>G is a deletion of TA. Long alleles are cut short in the table."
+  },
+  "variant_type": {
+    "id": "variant_type",
+    "term": "Type of variant",
+    "short": "How the DNA sequence is changed.",
+    "long": "SNV: one base is replaced by another. MNV: several neighboring bases are replaced by the same number. Insertion: bases are added. Deletion: bases are missing. Delins: bases are replaced by a different number of bases."
+  },
+  "gene": {
+    "id": "gene",
+    "term": "Gene",
+    "short": "The gene in which the variant lies, or the nearest one.",
+    "long": "It comes from the annotation of the file. Empty means that the annotation names no gene. If the gene has no symbol, its identifier is shown."
+  },
+  "transcript": {
+    "id": "transcript",
+    "term": "Transcript",
+    "short": "The version of the gene's RNA used to describe the change.",
+    "long": "One gene can have several transcripts, and a variant may have different effects on each. Only one of them is shown here."
+  },
+  "cds_change": {
+    "id": "cds_change",
+    "term": "CDS change",
+    "short": "The change in the coding sequence of the transcript.",
+    "long": "Written in HGVS notation: c.15A>G means that base 15 of the coding sequence changes from A to G."
+  },
+  "protein_change": {
+    "id": "protein_change",
+    "term": "Protein change",
+    "short": "The change in the protein.",
+    "long": "Written in HGVS notation: p.Arg175His means that arginine at position 175 becomes histidine. Ter or * stands for a stop, and = for no change."
+  },
+  "protein_accession": {
+    "id": "protein_accession",
+    "term": "UniProt accession",
+    "short": "The identifier of the protein in the UniProt database.",
+    "long": "It is shown if the annotation of the file has it."
+  },
+  "consequence": {
+    "id": "consequence",
+    "term": "Consequence",
+    "short": "The predicted effect of the variant on the gene.",
+    "long": "It is a prediction by a program from the position of the variant in the transcript, not an experimental result. The terms are those of the Sequence Ontology."
+  },
+  "impact": {
+    "id": "impact",
+    "term": "Impact",
+    "short": "A rough grading of how strongly the consequence may disturb the protein.",
+    "long": "HIGH: the protein is probably cut short or lost. MODERATE: the protein is changed but probably still made. LOW: probably harmless for the protein. MODIFIER: outside the coding sequence, or hard to predict. High impact does not mean that the variant causes disease."
+  },
+  "depth": {
+    "id": "depth",
+    "term": "Depth",
+    "short": "The number of sequencing reads that cover this position in the sample.",
+    "long": "With few reads, the genotype and the allele fraction are unreliable. What counts as enough depends on the experiment."
+  },
+  "ref_alt_depth": {
+    "id": "ref_alt_depth",
+    "term": "Reads REF / ALT",
+    "short": "The number of reads with the reference allele, and with this variant.",
+    "long": "They may add up to less than the depth, as some reads are uninformative or have another allele."
+  },
+  "quality": {
+    "id": "quality",
+    "term": "Quality",
+    "short": "How confident the variant caller is that there is a variant at this position (QUAL).",
+    "long": "It is on a logarithmic scale: 10 means a 1 in 10 chance of an error, 20 means 1 in 100, and 30 means 1 in 1000. It concerns the site, not a single sample. Some programs leave it out."
+  },
+  "filter": {
+    "id": "filter",
+    "term": "Filter",
+    "short": "PASS if the variant passed all quality checks of the variant caller, otherwise the checks that it failed.",
+    "long": "Empty means that no filters were applied. A variant that failed is more likely to be a sequencing or alignment error."
+  },
+  "genotype": {
+    "id": "genotype",
+    "term": "Genotype",
+    "short": "The alleles that the sample has at this position.",
+    "long": "0 is the reference allele, and 1 the first alternative. 0/1 has one of each. With | instead of /, it is known which copy has which allele. If a position has several alternatives, 2 is the second one, and so on; each of them has its own row here."
+  },
+  "zygosity": {
+    "id": "zygosity",
+    "term": "Zygosity",
+    "short": "Whether both copies of the DNA have the same allele.",
+    "long": "Heterozygous: the two copies differ. Homozygous: both copies have the same allele. One copy: only one allele is given, as on the X chromosome of males. It is worked out from the genotype."
+  },
+  "genotype_quality": {
+    "id": "genotype_quality",
+    "term": "Genotype quality",
+    "short": "How confident the variant caller is in the genotype of this sample (GQ).",
+    "long": "It is on a logarithmic scale: 20 means a 1 in 100 chance that the genotype is wrong. A variant can be certain while it is unclear whether it is heterozygous or homozygous."
+  },
+  "vaf": {
+    "id": "vaf",
+    "term": "VAF",
+    "short": "Variant allele fraction: the share of the reads that have this variant.",
+    "long": "About 0.50 is expected for a heterozygous inherited variant, and about 1.00 for a homozygous one. In a tumor it is often lower, as the sample contains normal cells and not all tumor cells have the variant. At low depth it is unreliable."
+  },
+  "tumor_depth": {
+    "id": "tumor_depth",
+    "term": "Tumor depth",
+    "short": "The number of sequencing reads that cover this position in the tumor sample.",
+    "long": "Tumors are often sequenced to a higher depth than normal tissue, to find variants that only some of the cells have."
+  },
+  "tumor_vaf": {
+    "id": "tumor_vaf",
+    "term": "Tumor VAF",
+    "short": "The share of the reads of the tumor sample that have this variant.",
+    "long": "It depends on how much of the sample is tumor, how many of the tumor cells have the variant, and how many copies of the region they have."
+  },
+  "normal_depth": {
+    "id": "normal_depth",
+    "term": "Normal depth",
+    "short": "The number of sequencing reads that cover this position in the matched normal sample.",
+    "long": "If it is low, an inherited variant may have been missed in the normal sample, and may then look somatic."
+  },
+  "normal_vaf": {
+    "id": "normal_vaf",
+    "term": "Normal VAF",
+    "short": "The share of the reads of the matched normal sample that have this variant.",
+    "long": "It should be near 0 for a somatic variant. About 0.50 or 1.00 suggests an inherited variant. A small value may come from tumor cells in the normal sample, or from errors."
+  },
+  "gnomad_af": {
+    "id": "gnomad_af",
+    "term": "gnomAD frequency",
+    "short": "How common this allele is among the people in the gnomAD database.",
+    "long": "0.01 means one in a hundred copies of the chromosome. Common variants seldom cause severe inherited disease. Empty means that the file has no frequency: the variant may be very rare, or it was not looked up. Missing from gnomAD does not mean disease-causing."
+  },
+  "gnomad_hom": {
+    "id": "gnomad_hom",
+    "term": "Homozygotes",
+    "short": "The number of people in gnomAD who have this variant on both copies.",
+    "long": "If healthy people have it on both copies, it is unlikely to cause a severe recessive disease of childhood."
+  },
+  "phase_set": {
+    "id": "phase_set",
+    "term": "Phase set",
+    "short": "A group of variants whose arrangement on the two DNA copies relative to each other is known.",
+    "long": "The same phase set does not mean the same copy. Within a set, 0|1 with 0|1 is on the same copy (cis), and 0|1 with 1|0 is on opposite copies (trans). Between different sets nothing is known."
+  },
+  "haplotype": {
+    "id": "haplotype",
+    "term": "Haplotype",
+    "short": "On which of the two DNA copies the variant lies, 0|1 or 1|0.",
+    "long": "1 stands for this variant. Which copy is written first is arbitrary, so it can be compared only within a phase set."
+  },
+  "phenotypes": {
+    "id": "phenotypes",
+    "term": "Phenotypes",
+    "short": "Traits or diseases that the annotation connects with the gene or variant.",
+    "long": "At most three are shown. The connection may be with the gene in general, and not with this variant."
+  },
+  "sorting": {
+    "id": "sorting",
+    "term": "Sorting",
+    "short": "Click to sort ascending, again for descending, and once more for the order of the file.",
+    "long": "Missing values always come last."
+  },
+  "evidence": {
+    "id": "evidence",
+    "term": "Evidence",
+    "short": "How well the sequencing data support this variant.",
+    "long": "Look at depth, quality and allele fraction together: a high quality at a very low depth, or a filter that is not PASS, calls for caution."
+  },
+  "population_frequency": {
+    "id": "population_frequency",
+    "term": "Population frequency",
+    "short": "How common the variant is in the general population.",
+    "long": "It comes from the annotation of the file. The program itself does not look anything up."
+  },
+  "phasing": {
+    "id": "phasing",
+    "term": "Phasing",
+    "short": "What is known about which variants are together on one of the two DNA copies.",
+    "long": "It matters when a gene has two variants: on the same copy (cis) the other copy is intact, while on opposite copies (trans) both are affected."
+  },
+  "calls_per_sample": {
+    "id": "calls_per_sample",
+    "term": "Calls per sample",
+    "short": "What was found at this position in each sample of the file.",
+    "long": "Comparing the samples shows whether a variant was inherited, or found only in the tumor."
+  },
+  "external_links": {
+    "id": "external_links",
+    "term": "Links",
+    "short": "Pages about this variant or gene in public databases.",
+    "long": "They open in a new tab. This program sends nothing to these databases until you click."
+  },
+  "sample": {
+    "id": "sample",
+    "term": "Sample",
+    "short": "The sample whose genotype, depth, VAF and phase are shown, filtered and sorted.",
+    "long": "Quality, frequency and the annotation do not depend on the sample."
+  },
+  "sample_role": {
+    "id": "sample_role",
+    "term": "Role of the sample",
+    "short": "Whether the sample is from the tumor or from normal tissue of the same person.",
+    "long": "The normal sample shows which variants were inherited."
+  },
+  "mode_germline": {
+    "id": "mode_germline",
+    "term": "Germline",
+    "short": "The variants were inherited, and are in all cells of the body.",
+    "long": "The table shows genotype, zygosity and genotype quality. The mode is set by the dataset."
+  },
+  "mode_tumor_normal": {
+    "id": "mode_tumor_normal",
+    "term": "Somatic, tumor with normal",
+    "short": "A tumor was compared with normal tissue of the same person, to find variants that arose in the tumor.",
+    "long": "The table shows depth and VAF of both samples side by side. The mode is set by the dataset."
+  },
+  "mode_tumor_only": {
+    "id": "mode_tumor_only",
+    "term": "Somatic, tumor only",
+    "short": "Only the tumor was sequenced, so inherited variants cannot be fully excluded.",
+    "long": "Without normal tissue to compare with, a rare inherited variant looks like one that arose in the tumor. A VAF near 0.50 or 1.00, or a known population frequency, are hints that it was inherited, but no proof."
+  },
+  "build": {
+    "id": "build",
+    "term": "Genome build",
+    "short": "The version of the human reference genome that the positions refer to.",
+    "long": "The same variant has different positions in GRCh37 and GRCh38. Always give the build together with a position."
+  },
+  "build_unknown": {
+    "id": "build_unknown",
+    "term": "Genome build unknown",
+    "short": "The file does not tell which version of the reference genome was used.",
+    "long": "Links that depend on the build are left out, as they could lead to a different variant."
+  },
+  "file": {
+    "id": "file",
+    "term": "File",
+    "short": "Which file of this dataset is shown.",
+    "long": "A dataset can have up to three files: the variants as called, annotated with genes and consequences, and prioritized."
+  },
+  "prioritize_on": {
+    "id": "prioritize_on",
+    "term": "Prioritization is on",
+    "short": "The prioritized file is shown, in its own order. Click to see the file without prioritization.",
+    "long": "The order may be a ranking, with the most interesting variants first. How they were ranked is up to whoever made the file."
+  },
+  "prioritize_off": {
+    "id": "prioritize_off",
+    "term": "Prioritization is off",
+    "short": "The file without prioritization is shown. Click to see the prioritized file.",
+    "long": "The variants are in the order of their positions."
+  },
+  "prioritize_missing": {
+    "id": "prioritize_missing",
+    "term": "Prioritize",
+    "short": "This dataset has no prioritized file, so there is nothing to switch on.",
+    "long": "Your instructor can add one."
+  },
+  "prioritize_only": {
+    "id": "prioritize_only",
+    "term": "Prioritize",
+    "short": "This dataset has only a prioritized file, so prioritization cannot be switched off.",
+    "long": "Sort by location to see the variants in the order of their positions."
+  },
+  "prioritize_not_ready": {
+    "id": "prioritize_not_ready",
+    "term": "Prioritize",
+    "short": "The other file of this dataset has not been prepared for viewing.",
+    "long": "Ask your instructor to index it."
+  },
+  "skipped": {
+    "id": "skipped",
+    "term": "Variants not shown",
+    "short": "The file has more records than this table, which shows only small variants.",
+    "long": "Larger insertions and deletions, structural variants, and records that could not be read are left out and only counted. An important variant may be among them."
+  },
+  "skipped_long_indel": {
+    "id": "skipped_long_indel",
+    "term": "Larger variant",
+    "short": "An insertion, deletion or replacement over the size limit of this table.",
+    "long": "The limit is set by the server, and is usually 10 bases."
+  },
+  "filter_gene": {
+    "id": "filter_gene",
+    "term": "Filter by gene",
+    "short": "Shows only the variants of one gene. Write its whole symbol, such as BRCA1.",
+    "long": "Upper and lower case are the same. Parts of a name find nothing."
+  },
+  "filter_region": {
+    "id": "filter_region",
+    "term": "Filter by region",
+    "short": "Shows only the variants in one part of the genome: chr7, chr7:55000000 or chr7:55,000,000-55,200,000.",
+    "long": "It goes by the position in the VCF file. A deletion that starts just before the region is therefore left out, even if it reaches into it."
+  },
+  "filter_impact": {
+    "id": "filter_impact",
+    "term": "Filter by impact",
+    "short": "Shows only variants with the chosen impact. With none chosen, all are shown.",
+    "long": "HIGH: the protein is probably cut short or lost. MODERATE: changed but still made. LOW: probably harmless for the protein. MODIFIER: outside the coding sequence, or hard to predict. Variants without a known impact are left out."
+  },
+  "filter_type": {
+    "id": "filter_type",
+    "term": "Filter by type",
+    "short": "Shows only variants of the chosen types. With none chosen, all are shown.",
+    "long": "SNV: one base replaced. MNV: several bases replaced by as many. Insertion: bases added. Deletion: bases missing. Delins: bases replaced by a different number."
+  },
+  "filter_pass": {
+    "id": "filter_pass",
+    "term": "PASS only",
+    "short": "Shows only variants that passed all quality checks of the variant caller.",
+    "long": "In somatic data this is on at first, as most of the variants that fail are errors. Variants to which no filters were applied are left out as well."
+  },
+  "filter_depth": {
+    "id": "filter_depth",
+    "term": "Minimum depth",
+    "short": "Shows only variants covered by at least this many reads in the chosen sample.",
+    "long": "Variants without a known depth are left out."
+  },
+  "filter_quality": {
+    "id": "filter_quality",
+    "term": "Minimum quality",
+    "short": "Shows only variants with at least this quality (QUAL).",
+    "long": "Variants without a quality are left out, and some programs give none at all."
+  },
+  "filter_vaf": {
+    "id": "filter_vaf",
+    "term": "Minimum VAF",
+    "short": "Shows only variants with at least this allele fraction in the chosen sample.",
+    "long": "A high minimum removes errors, but also real variants that only some of the tumor cells have."
+  },
+  "filter_gnomad": {
+    "id": "filter_gnomad",
+    "term": "Maximum gnomAD frequency",
+    "short": "Hides variants that are more common than this in the general population.",
+    "long": "Variants without a frequency are kept, unless you choose otherwise next to this filter, as they may be the rarest ones."
+  },
+  "filter_missing_af": {
+    "id": "filter_missing_af",
+    "term": "Keep variants without a frequency",
+    "short": "Variants without a gnomAD frequency may be the rarest ones, so they are kept by default.",
+    "long": "Without a frequency can also mean that the variant was not looked up. Take the tick away to see only variants that are known to be rare."
+  },
+  "matching": {
+    "id": "matching",
+    "term": "Matching variants",
+    "short": "How many variants match all filters together.",
+    "long": "The first search in a large file can take several seconds. The same search is fast afterwards, for everybody."
+  }
+}

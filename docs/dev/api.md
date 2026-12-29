@@ -112,6 +112,8 @@ Always send the complete query. The server keeps nothing between requests that t
   come last, both ascending and descending.
 - A region selects by the position in the VCF, `pos`. A deletion that starts before the region is not included.
 - A minimum, even of 0, leaves out rows without a value.
+- `normal_depth` and `normal_vaf` are those of the first normal sample, whichever `sample` is chosen. They are `null` if
+  there is no sample with the role `normal`. They cannot be sorted or filtered.
 - `total` is the number of matching rows. The order of `columns` is the same for all rows, but look the names up rather
   than relying on it.
 
@@ -121,10 +123,11 @@ Always send the complete query. The server keeps nothing between requests that t
 {"fingerprint": "0fe2994ee6c2078e", "is_stale": false, "total": 9, "offset": 0, "sample": "PT2_T",
  "columns": ["id", "contig", "pos", "ref", "alt", "type", "size", "qual", "filter", "gene", "transcript", "cds_change",
              "protein_change", "consequence", "impact", "protein_accession", "gnomad_af", "gnomad_hom", "phenotypes",
-             "genotype", "depth", "ref_depth", "alt_depth", "vaf", "genotype_quality", "phase_set", "haplotype"],
+             "genotype", "depth", "ref_depth", "alt_depth", "vaf", "genotype_quality", "phase_set", "haplotype",
+             "normal_depth", "normal_vaf"],
  "rows": [
    [27, "chr2", 217432707, "GTACACGG", "G", "deletion", 7, 43.0, "PASS", "FAKE26", "ENST00000000026", null, null,
-    "stop_gained", "HIGH", null, 0.00412, null, null, "1/1", 30, 0, 30, 1.0, 84.0, null, null],
+    "stop_gained", "HIGH", null, 0.00412, null, null, "1/1", 30, 0, 30, 1.0, 84.0, null, null, null, null],
    ...]}
 ```
 

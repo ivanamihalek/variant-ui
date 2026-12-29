@@ -15,7 +15,7 @@ from variant_ui.store import OPEN_ATTEMPTS, ROW_COLUMNS, IndexState, OpenIndex, 
 from variant_ui.views import BusyError, ViewCache, ViewRequest, choose_sample, make_view
 
 # increase whenever a response changes for the same index, so that browsers do not use what they have stored
-API_VERSION = 1
+API_VERSION = 2
 MAX_LIMIT = 500
 MAX_OFFSET = 2 ** 53 - 1
 METHODS = ["GET", "HEAD"]

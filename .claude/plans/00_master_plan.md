@@ -15,7 +15,7 @@ step's file. When a step is finished, set its status here to "done".
 | 3  | `03_api_server.md`               | Read-only API: datasets, pages of rows, filters, sorting, variant details   | done    |
 | 4  | `04_sort_orders_and_load_limits.md` | Sort orders stored while indexing; a flood of searches cannot block pages | done    |
 | 5  | `05_ui_shell_and_table.md`       | Browser UI: dataset picker and smooth table of up to millions of rows       | done    |
-| 6  | `06_details_modes_guidance.md`   | Side panel, germline/somatic modes, filters, prioritize button, tooltips    | pending |
+| 6  | `06_details_modes_guidance.md`   | Side panel, germline/somatic modes, filters, prioritize button, tooltips    | done    |
 | 7  | `07_documentation_and_help.md`   | User docs, viewable from any page in the UI; developer docs                 | pending |
 | 8  | `08_extension_hooks.md`          | Gene page and documented hooks for larger variants, neighborhood, structure | pending |
 | 9  | `09_scale_and_deployment.md`     | Performance at WGS scale, browser tests, deployment with access control     | pending |

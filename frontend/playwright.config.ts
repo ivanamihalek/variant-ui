@@ -1,6 +1,7 @@
 import { defineConfig, devices } from '@playwright/test'
 
-const PORT = 8123
+// another port allows a second run at the same time
+const PORT = Number(process.env.E2E_PORT ?? 8123)
 
 export default defineConfig({
   testDir: 'e2e',

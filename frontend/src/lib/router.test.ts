@@ -1,4 +1,5 @@
 import { expect, test } from 'vitest'
+import { NO_FILTERS } from './filters/filters'
 import { formatRoute, parseRoute, variantsRoute, type Route } from './router'
 
 const parse = (path: string) => parseRoute(new URL(path, 'http://localhost'))
@@ -6,8 +7,10 @@ const parse = (path: string) => parseRoute(new URL(path, 'http://localhost'))
 test.each<Route>([
   { page: 'datasets' },
   variantsRoute('germline.demo'),
-  { page: 'variants', dataset: 'a &=ä%/', flavor: 'raw', sort: { column: 'gene', descending: true }, row: 1199, variant: 7 },
-  { page: 'variants', dataset: 'x', flavor: 'prioritized', sort: { column: 'qual', descending: false }, row: 0, variant: null },
+  { ...variantsRoute('a &=ä%/', 'raw'), sort: { column: 'gene', descending: true }, row: 1199, variant: 7 },
+  { ...variantsRoute('x', 'prioritized'), sort: { column: 'qual', descending: false } },
+  { ...variantsRoute('x'), filters: { ...NO_FILTERS, gene: 'A&B', impact: ['HIGH', 'LOW'] }, sample: 'a b' },
+  { ...variantsRoute('x'), filters: { ...NO_FILTERS } },
 ])('survives the way through the URL: %o', (route) => expect(parse(formatRoute(route))).toEqual(route))
 
 test('rows are counted from 1 in the URL', () => {

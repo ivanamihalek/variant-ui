@@ -121,4 +121,34 @@ Run in `frontend/`: `npm run check`, `npm run test`, `npx playwright test e2e/de
 
 ## Departures from the plan
 
-_To be filled in on completion._
+**Changes and additions**
+- **Server change.** The rows of the API have two more columns, `normal_depth` and `normal_vaf`, as the table could not show tumor and
+  normal side by side otherwise. `API_VERSION` is now 2. The index schema is the same, so nothing has to be indexed again.
+- **Somatic datasets open with "PASS only" switched on**, shown as a chip that can be removed. On a whole genome, opening one
+  therefore costs a search, which is cached and shared by the class. Change `defaultFilters` in `modes.ts` to turn this off.
+- In the URL, no filter parameters means the defaults of the analysis type, and `filters=none` means no filters at all.
+- `glossary.json` is an object keyed by id, and not a list, so that the type checker refuses unknown ids. Each entry also has its
+  `id`, `term`, `short` and `long` text.
+- There is one tooltip for the whole page. `{@attach tip('id')}` (`guidance/tip.svelte.ts`) puts it on any element, `Term.svelte` on a
+  word. "Learn more" (step 7) belongs in `Tooltip.svelte`. The texts of the tour are in `Tour.svelte`, not in the glossary.
+- More modules than listed: `prioritize.ts`, `details/describe.ts` (summary sentence, zygosity, skipped counts),
+  `guidance/glossary.ts`, `guidance/placement.ts`, `e2e/console.ts`.
+- The arrow keys move the selection once a variant is selected. Without a selection they move only the active row, and Enter selects.
+- Filters whose column has no data in the file are not offered. In somatic data only tumor samples can be chosen.
+- "Show this phase set" replaces all other filters, so that the set is complete.
+- Links: changes of several neighboring bases lead to the gnomAD region, as gnomAD has no page for them. For GRCh37 there is no
+  gnomAD link for mitochondrial variants (v2.1.1 has none), and no link by position for `chrM`, which is often another sequence.
+- `table.spec.ts` was adapted: exact column names, and rows that reach behind the panel.
+
+**Limitations**
+- Zygosity is worked out from the genotype alone. At a site with several alternatives, it may be that of another allele.
+- gnomAD links use the shortest form of the alleles. Without the reference sequence, indels cannot be shifted to the left, so a VCF
+  file that is not normalized may give links to variants that gnomAD does not find.
+- If the selected variant is not in the first rows of a large sorted or filtered file, it stays selected after switching
+  prioritization, but the table does not scroll to it.
+- The time that the two new columns take was not measured on an index of 5 million rows.
+
+**Failures to reproduce or implement**
+- **The ClinVar links have not been opened by hand.** gnomAD and UniProt pages were opened in an automated browser for both builds, and showed
+  the right variant, gene or protein. ClinVar shows such browsers a reCAPTCHA. Its search terms were checked with the search service of
+  NCBI instead, and found entries at the expected positions. Open one link by position for each build, and one by gene.

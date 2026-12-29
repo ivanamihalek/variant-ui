@@ -1,26 +1,13 @@
-import { expect, test as base, type Page } from '@playwright/test'
+import { expect, type Page } from '@playwright/test'
+import { test } from './console'
 
 const MILLIONS = 5_000_000
 const MAX_DOM_ROWS = 150
 
-/** Every test fails on errors in the console, such as those of the Content-Security-Policy. */
-const test = base.extend<{ expectedErrors: RegExp[] }>({
-  expectedErrors: [[], { option: true }],
-  page: async ({ page, expectedErrors }, use) => {
-    const errors: string[] = []
-    page.on('console', (message) => {
-      if (message.type() === 'error' || message.type() === 'warning') errors.push(message.text())
-    })
-    page.on('pageerror', (error) => errors.push(String(error)))
-    await use(page)
-    expect(errors.filter((text) => !expectedErrors.some((expected) => expected.test(text)))).toEqual([])
-  },
-})
-
 const grid = (page: Page) => page.getByRole('grid')
 const readout = (page: Page) => page.getByTestId('readout')
 const row = (page: Page, number: number) => page.locator(`#row-${number - 1}`)
-const header = (page: Page, name: string) => page.getByRole('columnheader', { name })
+const header = (page: Page, name: string) => page.getByRole('columnheader', { name, exact: true })
 
 async function firstVisible(page: Page): Promise<number> {
   const text = await readout(page).textContent()
@@ -33,7 +20,8 @@ async function goToRow(page: Page, number: number): Promise<void> {
 }
 
 async function expectInView(page: Page, number: number): Promise<void> {
-  await expect(row(page, number)).toBeInViewport({ ratio: 0.99 })
+  // the end of a row may be beyond the edge, or behind the panel
+  await expect(row(page, number).getByRole('gridcell').first()).toBeInViewport({ ratio: 0.99 })
   await expect(row(page, number)).not.toHaveAttribute('aria-busy', 'true')
 }
 
